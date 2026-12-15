@@ -1,0 +1,161 @@
+name: Build with Gradle
+
+on:
+  push:
+    branches: 'main'
+    tags: ['v*']
+    paths-ignore:
+      - 'README.md'
+      - 'LICENSE.md'
+      - '.gitignore'
+  pull_request:
+    branches: '*'
+    paths-ignore:
+      - 'README.md'
+      - 'LICENSE.md'
+      - '.gitignore'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # maximum of one running workflow per pull request source branch or pushed branch
+  group: ${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: "Build ${{ matrix.version }}"
+    runs-on: "ubuntu-latest"
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["1.8.9", "1.21.1", "1.21.11", "26.1", "26.2", "26.3", "26.4"]
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: "temurin"
+          java-version: |
+            21
+            25
+          mvn-mirrors:
+            central-mirror:https://maven-central.storage-download.googleapis.com/maven2/:central
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - run: |
+          chmod +x ./gradlew
+          echo 'org.gradle.mirror.maven.settings=true' >> gradle.properties
+
+      - name: Build Stonecutter version
+        env:
+          # Service keys are optional: without them the jar builds with hosting, voice and crash reports off
+          VEXMINEPLUS_SENTRY_DSN: ${{ secrets.VEXMINEPLUS_SENTRY_DSN }}
+          VEXMINEPLUS_EOS_PRODUCTION_PRODUCT_ID: ${{ secrets.VEXMINEPLUS_EOS_PRODUCTION_PRODUCT_ID }}
+          VEXMINEPLUS_EOS_PRODUCTION_SANDBOX_ID: ${{ secrets.VEXMINEPLUS_EOS_PRODUCTION_SANDBOX_ID }}
+          VEXMINEPLUS_EOS_PRODUCTION_DEPLOYMENT_ID: ${{ secrets.VEXMINEPLUS_EOS_PRODUCTION_DEPLOYMENT_ID }}
+          VEXMINEPLUS_EOS_PRODUCTION_CLIENT_ID: ${{ secrets.VEXMINEPLUS_EOS_PRODUCTION_CLIENT_ID }}
+          VEXMINEPLUS_EOS_PRODUCTION_CLIENT_SECRET: ${{ secrets.VEXMINEPLUS_EOS_PRODUCTION_CLIENT_SECRET }}
+        run: |
+          ./gradlew ":${{ matrix.version }}-${{ matrix.version == '1.8.9' && 'ornithe' || 'fabric' }}:build"
+
+      - name: Resolve built mod jar
+        id: mod-jar
+        run: |
+          mapfile -t jars < <(find "versions/${{ matrix.version }}-${{ matrix.version == '1.8.9' && 'ornithe' || 'fabric' }}/build/libs" -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-dev.jar' | sort)
+
+          if [ "${#jars[@]}" -ne 1 ]; then
+            printf 'Expected exactly one non-sources jar, found %s:\n' "${#jars[@]}"
+            printf '%s\n' "${jars[@]}"
+            exit 1
+          fi
+
+          echo "path=${jars[0]}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload built mod jar
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.mod-jar.outputs.path }}
+          archive: false
+
+  # also upload a zip with all jars (for nightly.link)
+  bundle:
+    name: "Bundle built jars"
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: "ubuntu-latest"
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: "*.jar"
+          path: jars
+          merge-multiple: true
+
+      - name: Resolve bundle name
+        id: bundle
+        run: |
+          jars=(jars/*.jar)
+          name="$(basename "${jars[0]}")"
+          echo "name=${name%%+*}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload bundled mod jars
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.bundle.outputs.name }}
+          path: jars/*.jar
+
+  # On a v* tag, publish every jar plus manifest.json to a GitHub Release.
+  # VexmineClient reads releases/latest/download/manifest.json to install and update VexminePlus,
+  # so the repository's releases must be public.
+  release:
+    name: "Publish GitHub release"
+    needs: build
+    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: "ubuntu-latest"
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: "*.jar"
+          path: jars
+          merge-multiple: true
+
+      - name: Name assets and write manifest.json
+        env:
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir release
+          version="${TAG#v}"
+          entries=()
+          for jar in jars/*.jar; do
+            base="$(basename "$jar" .jar)"     # vexmineplus-<version>+<mc>
+            mc="${base##*+}"
+            mc="${mc%-tester}"
+            # '+' is awkward in download URLs, so assets are named vexmineplus-<version>-mc<mc>.jar
+            name="vexmineplus-${version}-mc${mc}.jar"
+            cp "$jar" "release/$name"
+            sha1="$(sha1sum "release/$name" | cut -d' ' -f1)"
+            sha512="$(sha512sum "release/$name" | cut -d' ' -f1)"
+            size="$(stat -c%s "release/$name")"
+            url="https://github.com/${REPO}/releases/download/${TAG}/${name}"
+            entries+=("\"${mc}\":{\"file\":\"${name}\",\"url\":\"${url}\",\"sha1\":\"${sha1}\",\"sha512\":\"${sha512}\",\"size\":${size}}")
+          done
+          joined="$(IFS=,; echo "${entries[*]}")"
+          echo "{\"mod_id\":\"vexmineplus\",\"version\":\"${version}\",\"files\":{${joined}}}" | jq . > release/manifest.json
+          cat release/manifest.json
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" release/* --repo "${{ github.repository }}" --title "VexminePlus ${TAG#v}" --generate-notes

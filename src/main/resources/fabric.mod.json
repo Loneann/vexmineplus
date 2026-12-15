@@ -1,0 +1,64 @@
+{
+    "schemaVersion": 1,
+    "id": "${mod_id}",
+    "version": "${mod_version}",
+    "name": "${mod_name}",
+    "icon": "icon.png",
+    "description": "${mod_description}",
+    "authors": [
+        "Lonean"
+    ],
+    "contributors": [
+        "Polyfrost (original PolyPlus)"
+    ],
+    "contact": {
+        "homepage": "https://lonean.dev/projects/vexmineclient",
+        "sources": "https://github.com/Loneann/vexmineplus",
+        "issues": "https://github.com/Loneann/vexmineplus/issues"
+    },
+    "license": "GPL-3.0-only",
+    "environment": "client",
+    "entrypoints": {
+        "preLaunch": [
+            "dev.lonean.vexmineplus.VexminePlusPreLaunch"
+        ],
+        "client": [
+            "dev.lonean.vexmineplus.VexminePlusEntrypoint"
+        ],
+        "voicechat": [
+            "dev.lonean.vexmineplus.client.network.p2p.P2PVoicechatPlugin"
+        ],
+        "debugify": [
+            "dev.lonean.vexmineplus.compat.DebugifyBannableFixes"
+        ],
+        "mixinsquared": [
+            "dev.lonean.vexmineplus.compat.RrlsMixinCanceller"
+        ]
+    },
+    "languageAdapters": {
+        "vexmineplus-early": "dev.lonean.vexmineplus.compat.EarlyConfigAdapter"
+    },
+    "mixins": [
+        "mixins.${mod_id}.json"
+    ],
+    "depends": {
+        "minecraft": "${minor_mc_version}",
+        "fabric-api": "*",
+        "fabricloader": ">=0.16.0",
+        "java": ">=21",
+        "fabric-language-kotlin": ">=1.14.1",
+        "oneconfigv1": ">=${oneconfig_version}",
+        "polycompose": ">=${polycompose_version}"
+    },
+    "suggests": {
+        "controlify": "*"
+    },
+    "breaks": {
+        "polyplus": "*",
+        "auto-reauth": "*",
+        "wwaypoints": "<0.9.0"
+    },
+    "conflicts": {
+        "rrls": "*"
+    }
+}
