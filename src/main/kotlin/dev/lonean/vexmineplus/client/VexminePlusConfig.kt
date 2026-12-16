@@ -22,6 +22,7 @@ import dev.lonean.vexmineplus.client.emotes.EmoteWheelKeybind
 import dev.lonean.vexmineplus.client.emotes.duo.DuoEmotes
 import dev.lonean.vexmineplus.client.features.OnboardingFeatures
 import dev.lonean.vexmineplus.client.gui.ClientWatermark
+import dev.lonean.vexmineplus.client.gui.MenuHudPreviews
 import dev.lonean.vexmineplus.client.gui.VexminePlusOneConfigIntegration
 import dev.lonean.vexmineplus.client.network.eos.EosRtcSupport
 import dev.lonean.vexmineplus.client.network.websocket.PolyConnection
@@ -136,6 +137,13 @@ object VexminePlusConfig : Config("${VexminePlusConstants.ID}.json", "${VexmineP
         description = "Show the Vexmine Client pages in the OneConfig sidebar. These settings stay available from the Mods tab and Minecraft's options.",
     )
     var oneConfigSection = true
+
+    @JvmStatic
+    @Switch(
+        title = "HUD Previews Behind Menus",
+        description = "Show your HUDs in editing mode behind the settings menu, with example content such as a sample boss bar and scoreboard. Turn this off to keep your HUD as it is in game while the menu is open. Edit HUD always shows the previews.",
+    )
+    var hudPreviewsBehindMenus = false
 
     @JvmStatic @Include
     var vanillaOfferDismissed = false
@@ -757,6 +765,8 @@ object VexminePlusConfig : Config("${VexminePlusConstants.ID}.json", "${VexmineP
             VexminePlusOneConfigIntegration.showSection(shown)
             false
         }
+
+        addCallback("hudPreviewsBehindMenus") { MenuHudPreviews.refresh() }
 
         hideIf("voiceLinuxRtc") { !EosRtcSupport.isLinux }
         hideIf("voiceAnnounceJoins") { !VoiceAnnouncer.SUPPORTED }

@@ -5,6 +5,11 @@ All notable changes to VexminePlus are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- A "HUD Previews Behind Menus" setting under Vexmine Client > General, off by default. With it off, HUDs behind the settings and Mods screens look as they do in game instead of showing example content such as a sample boss bar and scoreboard. Edit HUD still shows the previews
+
 ## [1.0.0] - 2026-12-15
 
 ### Changed

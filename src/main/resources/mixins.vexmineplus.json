@@ -527,6 +527,8 @@
     "compat.oneconfig.MixinExternalSounds",
     "compat.oneconfig.MixinUiSounds",
     "compat.oneconfig.MixinGlHost",
+    "compat.oneconfig.MixinHudPreviewsBehindMenu",
+    "compat.oneconfig.MixinHudEditingBehindMenu",
     "compat.polyblur.MixinPolyBlurConfigLobby",
     "compat.polyhitbox.MixinPolyHitboxRenderer",
     //? if > 1.8.9
