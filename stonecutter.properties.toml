@@ -1,6 +1,6 @@
 mod.name = "VexminePlus"
 mod.id = "vexmineplus"
-mod.version = "1.0.1"
+mod.version = "1.0.2"
 mod.group = "dev.lonean"
 
 deps.fabric_loader = "0.19.5"
