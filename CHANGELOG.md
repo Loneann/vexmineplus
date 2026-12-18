@@ -5,6 +5,11 @@ All notable changes to VexminePlus are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- The "services with problems: Poly+" warning no longer appears. It came from Polyfrost's status page and was about Polyfrost's own server, not Vexmine+. VexminePlus now checks the Vexmine+ server it is connected to, the same way Vexmine Client does, and warns only when that server can't be reached. Being offline doesn't count. The warning clears by itself within a minute of the server coming back, and the warning button in the lobby checks again when clicked
+
 ## [1.0.1] - 2026-12-17
 
 ### Added

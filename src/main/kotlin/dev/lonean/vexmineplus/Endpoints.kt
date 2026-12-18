@@ -4,10 +4,10 @@ package dev.lonean.vexmineplus
  * Every web address VexminePlus talks to, kept in step with VexmineClient's
  * `packages/vexmine_common/src/constants.rs`.
  *
- * TEMPORARY UPSTREAM: Lonean's data and status servers are not up yet, so the
- * featured servers, bad-mod lists, terms version, modpack changelog and service status
- * still come from Polyfrost, exactly as in VexmineClient. To switch one over, point it
- * at the Lonean address in the comment next to it.
+ * TEMPORARY UPSTREAM: Lonean's data server is not up yet, so the featured servers,
+ * bad-mod lists, terms version and modpack changelog still come from Polyfrost, exactly as
+ * in VexmineClient. To switch one over, point it at the Lonean address in the comment next
+ * to it.
  */
 object Endpoints {
     const val PLUS_BACKEND = "https://plus.lonean.dev"
@@ -23,9 +23,14 @@ object Endpoints {
     const val DATA = "https://data-v2.polyfrost.org"
     const val DATA_DIR = "/oneclient"
 
-    /** TEMPORARY: becomes https://status.lonean.dev */
-    const val STATUS_PAGE = "https://status.polyfrost.org"
-    const val STATUS_HOST = "status.polyfrost.org"
+    /** Probed on the Vexmine+ server to tell whether it works, like VexmineClient's `STATUS_URL` */
+    const val STATUS_PATH = "/openapi.json"
+
+    /**
+     * Asked only when the Vexmine+ server doesn't answer, to tell it being down from the
+     * player being offline. The game talks to it anyway, so it is no new third party.
+     */
+    const val INTERNET_PROBE = "https://api.minecraftservices.com/"
 
     /** TEMPORARY: becomes Lonean's own copy of the modpack changelog */
     const val MODPACK_CHANGELOG =
@@ -33,7 +38,7 @@ object Endpoints {
 
     /**
      * Hosts that need the user's consent to the Terms before any request. Lonean's own
-     * services plus the Polyfrost ones still in temporary use above.
+     * services plus the Polyfrost data server still in temporary use above.
      */
     val GATED_DOMAINS = listOf("lonean.dev", "polyfrost.org")
 }

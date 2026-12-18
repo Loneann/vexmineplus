@@ -16,9 +16,8 @@ class PrivacyGateHostTest {
     }
 
     @Test
-    fun `temporary polyfrost endpoints are covered`() {
+    fun `the temporary polyfrost data server is covered`() {
         assertTrue(isGatedHost("data-v2.polyfrost.org", production))
-        assertTrue(isGatedHost("status.polyfrost.org", production))
     }
 
     @Test

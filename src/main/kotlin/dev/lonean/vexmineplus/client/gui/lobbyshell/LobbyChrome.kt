@@ -578,8 +578,7 @@ private fun ProfileCluster(lobby: LobbyShell, screen: Screen) {
 private fun ServiceStatusButton() {
     val status by StatusPage.status.collectAsState()
     val current = status?.takeUnless { it.operational } ?: return
-    val tint = if (current.maintenance) PolyTheme.current.warning else KitDangerColor
-    NavIconButton("alert-circle", "${current.summary()}. Open status page", { ClientPlatform.openUri(StatusPage.PAGE_URL) }, tint = tint)
+    NavIconButton("alert-circle", "${current.summary()}. Click to check again", StatusPage::recheck, tint = KitDangerColor)
 }
 
 internal val NavButtonSize = 34.dp

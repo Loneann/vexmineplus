@@ -1,85 +1,51 @@
 package dev.lonean.vexmineplus.client.status
 
 import dev.lonean.vexmineplus.Endpoints
-import dev.lonean.vexmineplus.libs.ktor.client.request.get
-import dev.lonean.vexmineplus.libs.ktor.client.statement.bodyAsText
-import dev.lonean.vexmineplus.libs.ktor.http.isSuccess
+import dev.lonean.vexmineplus.client.VexminePlusConfig
+import dev.lonean.vexmineplus.libs.ktor.client.plugins.ResponseException
+import dev.lonean.vexmineplus.libs.ktor.client.plugins.timeout
+import dev.lonean.vexmineplus.libs.ktor.client.request.head
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import dev.lonean.vexmineplus.client.VexminePlusClient
-import dev.lonean.vexmineplus.client.utils.runSuspendCatching
 import dev.lonean.vexmineplus.privacy.PrivacyConsent
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
+import kotlinx.coroutines.withTimeoutOrNull
 
-@Serializable
-internal data class StatusFeed(
-    val data: StatusFeedData? = null,
-    val included: List<StatusFeedIncluded> = emptyList(),
-)
+data class ServiceStatus(val backendUp: Boolean) {
+    val operational: Boolean get() = backendUp
 
-@Serializable
-internal data class StatusFeedData(
-    val attributes: StatusFeedAttributes? = null,
-)
-
-@Serializable
-internal data class StatusFeedAttributes(
-    @SerialName("aggregate_state") val aggregateState: String? = null,
-    val announcement: String? = null,
-)
-
-@Serializable
-internal data class StatusFeedIncluded(
-    val type: String? = null,
-    val attributes: StatusFeedResource? = null,
-)
-
-@Serializable
-internal data class StatusFeedResource(
-    @SerialName("public_name") val publicName: String? = null,
-    val status: String? = null,
-)
-
-data class ServiceStatus(
-    val state: String,
-    val announcement: String?,
-    val affected: List<String>,
-) {
-    val operational: Boolean get() = state == StatusPage.OPERATIONAL
-    val maintenance: Boolean get() = state == StatusPage.MAINTENANCE
-
-    fun affects(service: String): Boolean = !operational && affected.any { it.equals(service, ignoreCase = true) }
-
-    fun summary(): String {
-        val names = affected.joinToString(", ")
-        return when {
-            maintenance && names.isNotEmpty() -> "Vexmine Client maintenance on $names"
-            maintenance -> "Vexmine Client services are under maintenance"
-            names.isNotEmpty() -> "Vexmine Client services with problems: $names"
-            else -> "Some Vexmine Client services have problems"
-        }
-    }
+    fun summary(): String = if (backendUp) "Vexmine+ is working" else "Vexmine+ can't be reached right now"
 }
 
-object StatusPage {
-    const val PAGE_URL = Endpoints.STATUS_PAGE
-    const val OPERATIONAL = "operational"
-    const val MAINTENANCE = "maintenance"
+/**
+ * Whether the Vexmine+ server works, from the HTTP status it answered a probe with, or `null` when
+ * that can't be told. With no answer at all the server only counts as down while the internet is
+ * reachable, so being offline never shows up as a Vexmine+ problem.
+ */
+internal inline fun backendUp(answer: Int?, internetReachable: () -> Boolean): Boolean? = when {
+    answer != null -> answer in 200..299
+    internetReachable() -> false
+    else -> null
+}
 
-    private const val FEED_URL = Endpoints.STATUS_PAGE + "/index.json"
+/**
+ * Watches the Vexmine+ server the mod is connected to, the same way VexmineClient does. While the
+ * backend is down or restarting, the proxy in front of it answers with an error.
+ */
+object StatusPage {
     private const val POLL_INTERVAL_MS = 5 * 60 * 1000L
-    private const val RESOURCE_TYPE = "status_page_resource"
-    // TEMPORARY: the service name on Polyfrost's status page; becomes Lonean's with Endpoints.STATUS_PAGE
-    private const val BACKEND_SERVICE = "Poly+"
+    /** How often to look again while the server is down, so the warning goes away by itself */
+    private const val RECHECK_WHILE_DOWN_MS = 60 * 1000L
+    private const val PROBE_TIMEOUT_MS = 8_000L
     private const val TITLE = "VexminePlus"
 
     private val LOGGER = LogManager.getLogger("VexminePlus/Status")
@@ -87,62 +53,59 @@ object StatusPage {
     private val _status = MutableStateFlow<ServiceStatus?>(null)
     val status: StateFlow<ServiceStatus?> = _status.asStateFlow()
 
+    private val wake = Channel<Unit>(Channel.CONFLATED)
     private var poller: Job? = null
-    private var notifiedState: String = OPERATIONAL
-    private var notifiedAnnouncement: String? = null
 
     fun start() {
         if (poller?.isActive == true) return
         poller = VexminePlusClient.SCOPE.launch(Dispatchers.IO) {
             while (isActive) {
                 if (PrivacyConsent.allowsOnlineServices()) poll()
-                delay(POLL_INTERVAL_MS)
+                val interval = if (_status.value?.operational == false) RECHECK_WHILE_DOWN_MS else POLL_INTERVAL_MS
+                withTimeoutOrNull(interval) { wake.receive() }
             }
         }
     }
 
-    fun disconnectHint(): String =
-        if (_status.value?.affects(BACKEND_SERVICE) == true) " Updates at ${Endpoints.STATUS_HOST}." else ""
-
-    private suspend fun poll() {
-        runSuspendCatching { fetch() }
-            .onSuccess { update(it) }
-            .onFailure { LOGGER.debug("Could not fetch the status page", it) }
+    /** Looks again now instead of at the next poll */
+    fun recheck() {
+        wake.trySend(Unit)
     }
 
-    private suspend fun fetch(): ServiceStatus {
-        val response = VexminePlusClient.HTTP.get(FEED_URL)
-        check(response.status.isSuccess()) { "Status page returned ${response.status}" }
-        val feed = VexminePlusClient.JSON.decodeFromString(StatusFeed.serializer(), response.bodyAsText())
-        val attributes = feed.data?.attributes
-        val affected = feed.included
-            .filter { it.type == RESOURCE_TYPE }
-            .mapNotNull { it.attributes }
-            .filter { it.status != null && it.status != OPERATIONAL }
-            .mapNotNull { it.publicName?.takeIf(String::isNotBlank) }
-        return ServiceStatus(
-            state = attributes?.aggregateState?.takeIf { it.isNotBlank() } ?: OPERATIONAL,
-            announcement = attributes?.announcement?.takeIf { it.isNotBlank() },
-            affected = affected,
-        )
+    fun disconnectHint(): String =
+        if (_status.value?.operational == false) " Vexmine+ can't be reached right now." else ""
+
+    private suspend fun poll() {
+        val statusUrl = VexminePlusConfig.apiUrl.url.trimEnd('/') + Endpoints.STATUS_PATH
+        val up = backendUp(answer(statusUrl)) { answer(Endpoints.INTERNET_PROBE) != null }
+        if (up == null) {
+            LOGGER.debug("Could not reach the Vexmine+ server or the internet, keeping the last status")
+            return
+        }
+        update(ServiceStatus(up))
+    }
+
+    /** The HTTP status `url` answered with, or `null` when nothing answered */
+    private suspend fun answer(url: String): Int? = try {
+        VexminePlusClient.HTTP.head(url) { timeout { requestTimeoutMillis = PROBE_TIMEOUT_MS } }.status.value
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: ResponseException) {
+        e.response.status.value
+    } catch (e: Exception) {
+        LOGGER.debug("No answer from {}", url, e)
+        null
     }
 
     private fun update(current: ServiceStatus) {
+        val previous = _status.value
         _status.value = current
-        val stateChanged = current.state != notifiedState
-        val announcement = current.announcement?.takeIf { it != notifiedAnnouncement }
-        notifiedAnnouncement = current.announcement
-        if (stateChanged) notifiedState = current.state
-
+        if (previous?.operational == current.operational) return
         when {
-            stateChanged && current.operational -> notify { Notifications.success(TITLE, "All Vexmine Client services are working again.") }
-            stateChanged -> {
-                val message = listOfNotNull("${current.summary()}.", announcement).joinToString(" ")
-                notify {
-                    if (current.maintenance) Notifications.info(TITLE, message) else Notifications.error(TITLE, message)
-                }
+            !current.operational -> notify {
+                Notifications.error(TITLE, "Vexmine+ can't be reached right now, so friends, parties and cosmetics may not work. VexminePlus keeps trying.")
             }
-            announcement != null -> notify { Notifications.info(TITLE, announcement) }
+            previous != null -> notify { Notifications.success(TITLE, "Vexmine+ is working again.") }
         }
     }
 
