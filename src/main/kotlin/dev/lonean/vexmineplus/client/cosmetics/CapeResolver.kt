@@ -43,6 +43,7 @@ object CapeResolver {
 
     fun providerOf(namespace: String?): CapeProvider? = when (namespace) {
         null -> null
+        "vexmine-capes" -> CapeProvider.VEXMINE_CAPES
         "minecraft" -> CapeProvider.MOJANG
         "minecraftcapes" -> CapeProvider.MINECRAFT_CAPES
         "cera" -> CapeProvider.OPTIFINE

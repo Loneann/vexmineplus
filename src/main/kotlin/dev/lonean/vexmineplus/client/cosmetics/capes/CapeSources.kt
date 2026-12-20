@@ -4,11 +4,12 @@ import dev.lonean.vexmineplus.compat.capes.CeraCapeSource
 import dev.lonean.vexmineplus.compat.capes.CosmeticaCapeSource
 import dev.lonean.vexmineplus.compat.capes.MinecraftCapesSource
 import dev.lonean.vexmineplus.compat.capes.OtherCapeModsSource
+import dev.lonean.vexmineplus.compat.capes.VexmineCapesSource
 import dev.lonean.vexmineplus.compat.capes.WynntilsCapeSource
 
 object CapeSources {
     private val sources: Array<CapeSource?> = arrayOfNulls<CapeSource>(CapeProvider.entries.size).also { table ->
-        listOf(VexminePlusCapeSource, MojangCapeSource, CeraCapeSource, MinecraftCapesSource, CosmeticaCapeSource, OtherCapeModsSource, WynntilsCapeSource)
+        listOf(VexminePlusCapeSource, VexmineCapesSource, MojangCapeSource, CeraCapeSource, MinecraftCapesSource, CosmeticaCapeSource, OtherCapeModsSource, WynntilsCapeSource)
             .forEach { table[it.provider.ordinal] = it }
     }
 

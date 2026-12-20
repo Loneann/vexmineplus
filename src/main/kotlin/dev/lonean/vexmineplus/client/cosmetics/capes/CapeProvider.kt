@@ -2,6 +2,7 @@ package dev.lonean.vexmineplus.client.cosmetics.capes
 
 enum class CapeProvider(val id: String, val displayName: String) {
     VEXMINEPLUS("vexmineplus", "VexminePlus"),
+    VEXMINE_CAPES("vexmine-capes", "Vexmine Capes"),
     MOJANG("mojang", "Minecraft"),
     OPTIFINE("optifine", "OptiFine"),
     MINECRAFT_CAPES("minecraftcapes", "MinecraftCapes"),

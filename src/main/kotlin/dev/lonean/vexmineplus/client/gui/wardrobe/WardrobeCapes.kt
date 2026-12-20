@@ -281,11 +281,16 @@ internal fun capeName(item: CosmeticUiItem, variantId: Int? = item.equippedVaria
 }
 
 internal fun modCapeName(provider: CapeProvider): String =
-    if (provider == CapeProvider.OTHER) OtherCapeModsSource.localLabel() ?: "Cape from another mod" else "${provider.displayName} cape"
+    when (provider) {
+        CapeProvider.OTHER -> OtherCapeModsSource.localLabel() ?: "Cape from another mod"
+        CapeProvider.VEXMINE_CAPES -> "Your cape"
+        else -> "${provider.displayName} cape"
+    }
 
 internal fun modCapeNote(provider: CapeProvider, texture: Identifier?): String = when {
     provider == CapeProvider.WYNNTILS -> WYNNTILS_NOTE
     texture == null -> "No cape found for you."
+    provider == CapeProvider.VEXMINE_CAPES -> whoSees(provider)
     else -> "Only changes what you see."
 }
 
@@ -447,7 +452,7 @@ private fun CapeOrderSheet(onDismiss: () -> Unit) {
     val theme = PolyTheme.current
     val revision = CapeOrder.revision
     val winner = rememberLocalCapeWinner()
-    val movable = remember(revision) { CapeOrder.available().filter { it != CapeProvider.VEXMINEPLUS } }
+    val movable = remember(revision) { CapeOrder.listed().filter { it != CapeProvider.VEXMINEPLUS } }
     var dragged by remember { mutableStateOf<List<CapeProvider>?>(null) }
     val rows = dragged?.takeIf { it.size == movable.size } ?: movable
     val currentRows by rememberUpdatedState(rows)
