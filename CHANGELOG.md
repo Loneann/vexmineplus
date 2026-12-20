@@ -5,6 +5,14 @@ All notable changes to VexminePlus are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.3] - 2026-12-20
+
+### Added
+- Vexmine Capes has its own place in the Wardrobe's cape order, right below VexminePlus capes. You can move it or turn it off there, and open its menu from the Wardrobe
+
+### Changed
+- With Vexmine Capes installed or not, your Minecraft cape is no longer in the cape order list. It still shows when you wear no other cape
+
 ## [1.0.2] - 2026-12-19
 
 ### Fixed
