@@ -50,6 +50,10 @@ jobs:
       - run: chmod +x ./gradlew
 
       - run: ./gradlew --continue polyCheckSource
+        env:
+          # On a pull request, a line "Changelog skipped: <reason>" in its description lets
+          # changelogRequireEntry pass without an [Unreleased] entry, as for a release
+          PULL_REQUEST_DESCRIPTION: ${{ github.event.pull_request.body }}
 
   build:
     name: "Build ${{ matrix.version }}"
