@@ -119,7 +119,7 @@ World hosting, party voice and crash reports use services whose keys are not in 
 
 Use `testing` instead of `production` for a second Epic Online Services app used by tester builds and the staging backend. The values end up in `vexmineplus-secrets.properties` inside the jar.
 
-The web addresses VexminePlus uses are in `src/main/kotlin/dev/lonean/vexmineplus/Endpoints.kt`. Some still point at Polyfrost while Lonean's own servers are set up; they are marked `TEMPORARY` there.
+The web addresses VexminePlus uses are in `src/main/kotlin/dev/lonean/vexmineplus/Endpoints.kt`. Some still point at Polyfrost while Lonean's own servers are set up; they are marked `TEMPORARY` there. [STILL-ON-POLYFROST.md](STILL-ON-POLYFROST.md) lists everything still taken from Polyfrost.
 
 ## Support
 
