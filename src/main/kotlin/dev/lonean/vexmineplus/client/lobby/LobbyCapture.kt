@@ -9,7 +9,7 @@ import net.minecraft.client.gui.screens.DeathScreen
 import net.minecraft.client.gui.screens.PauseScreen
 //?} else {
 /*import net.minecraft.client.gui.screen.game.DeathScreen
-import net.minecraft.client.gui.screen.menu.GameMenuScreen as PauseScreen
+import net.minecraft.client.gui.screens.PauseScreen
 *///?}
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.LocalPlayer
@@ -42,8 +42,8 @@ import net.minecraft.world.level.storage.LevelResource
 import dev.lonean.vexmineplus.client.VexminePlusLobbyConfig
 import dev.lonean.vexmineplus.client.gui.pausescreen.VexmineClientPauseScreen
 import dev.lonean.vexmineplus.client.party.PartyScene
-import dev.lonean.vexmineplus.client.serverapi.VexmineClientServerApi
-import dev.lonean.vexmineplus.client.serverapi.ServerApiProtocol
+import dev.lonean.vexmineplus.server.VexmineClientApi
+import dev.lonean.vexmineplus.server.VexmineClientProtocol
 import dev.lonean.vexmineplus.client.utils.ClientPlatform
 import java.lang.ref.WeakReference
 import java.util.Locale
@@ -142,6 +142,7 @@ object LobbyCapture {
         var blockEntities: Iterator<BlockEntity>? = null
         var topSection = minSection
         val entities = ListTag()
+
         //? if > 1.8.9
         var props: ArrayDeque<Entity>? = null
     }
@@ -204,7 +205,7 @@ object LobbyCapture {
     private var savePending = false
     private var rest = Int.MAX_VALUE
     private var stalled = 0
-    private var policy = ServerApiProtocol.ScenePolicy.UNSET
+    private var policy = VexmineClientProtocol.ScenePolicy.UNSET
     private val landed = ConcurrentLinkedQueue<Runnable>()
     private var inFlight: Source? = null
     private var recent: LobbySceneEntry? = null
@@ -245,7 +246,7 @@ object LobbyCapture {
             savePending = false
             stalled = 0
             LobbyCaptureGate.reset()
-            policy = ServerApiProtocol.ScenePolicy.UNSET
+            policy = VexmineClientProtocol.ScenePolicy.UNSET
             recent = null
             queued = null
             spot = LobbySpotState.Idle
@@ -261,7 +262,7 @@ object LobbyCapture {
         settled++
         if (rest < Int.MAX_VALUE) rest++
         LobbyCaptureGate.tick(player)
-        if (VexmineClientServerApi.isConnected) policy = VexmineClientServerApi.scenePolicy
+        if (VexmineClientApi.isConnected) policy = VexmineClientApi.scenePolicy
         rememberPolicy(mc)
         val screen = ClientPlatform.currentScreen()
         val pausing = screen is PauseScreen || screen is VexmineClientPauseScreen
@@ -545,7 +546,7 @@ object LobbyCapture {
 
     private fun rememberPolicy(mc: Minecraft) {
         val address = mc.currentServer?.ip ?: return
-        if (VexmineClientServerApi.isConnected) LobbySceneStore.rememberServerPolicy(address, VexmineClientServerApi.scenePolicy)
+        if (VexmineClientApi.isConnected) LobbySceneStore.rememberServerPolicy(address, VexmineClientApi.scenePolicy)
     }
 
     private fun begin(mc: Minecraft, level: ClientLevel, feet: BlockPos, grounded: Boolean, riding: Boolean) {
@@ -579,7 +580,7 @@ object LobbyCapture {
         }
         *///?}
         val data = mc.currentServer ?: return null
-        val live = if (VexmineClientServerApi.isConnected) VexmineClientServerApi.scenePolicy else policy
+        val live = if (VexmineClientApi.isConnected) VexmineClientApi.scenePolicy else policy
         if (!LobbySceneStore.serverAllows(data.ip, live)) return null
         return Source(LobbySceneStore.worldKey(data.ip), data.name, LobbySceneEntry.ORIGIN_SERVER, LobbyPrivacy.SERVER, connection, stack, action, data.ip)
     }
@@ -591,8 +592,8 @@ object LobbyCapture {
         if (!LobbySceneStore.captureEnabled) return LobbySpotAccess.Hidden("Scene capture is turned off")
         if (local(mc)) return LobbySpotAccess.Ready
         val data = mc.currentServer ?: return LobbySpotAccess.Hidden("Scene capture is not available here")
-        val live = if (VexmineClientServerApi.isConnected) VexmineClientServerApi.scenePolicy else policy
-        if (live == ServerApiProtocol.ScenePolicy.DENY) return LobbySpotAccess.Blocked(SERVER_BLOCKS)
+        val live = if (VexmineClientApi.isConnected) VexmineClientApi.scenePolicy else policy
+        if (live == VexmineClientProtocol.ScenePolicy.DENY) return LobbySpotAccess.Blocked(SERVER_BLOCKS)
         if (LobbySceneStore.serverChoice(data.ip) == false) return LobbySpotAccess.Blocked(SERVER_TURNED_OFF)
         if (!LobbySceneStore.serverAllows(data.ip, live)) return LobbySpotAccess.Blocked(SERVER_BLOCKS)
         val connection = LobbyPacks.connectionOf(mc)
@@ -615,7 +616,9 @@ object LobbyCapture {
         if (progressAction() != null) return
         when (val access = spotAccess()) {
             is LobbySpotAccess.Hidden -> spot = LobbySpotState.Blocked(action, access.reason)
+
             is LobbySpotAccess.Blocked -> spot = LobbySpotState.Blocked(action, access.reason)
+
             LobbySpotAccess.Ready -> {
                 val mc = Minecraft.getInstance()
                 val level = mc.level ?: return
@@ -1172,11 +1175,7 @@ object LobbyCapture {
         }
         val sectionY = job.nextSection
         if (sectionY > level.maxSectionY) {
-            //? if > 1.8.9 {
             job.blockEntities = chunk.blockEntities.values.toList().iterator()
-            //?} else {
-            /*job.blockEntities = chunk.blockEntities.values.toList().iterator()
-            *///?}
             return
         }
         job.nextSection++
@@ -1357,7 +1356,7 @@ object LobbyCapture {
         val address = source.address ?: return null
         if (LobbySceneStore.serverChoice(address) == false) return SERVER_TURNED_OFF
         val rule = when {
-            live && VexmineClientServerApi.isConnected -> VexmineClientServerApi.scenePolicy
+            live && VexmineClientApi.isConnected -> VexmineClientApi.scenePolicy
             live -> policy
             else -> LobbySceneStore.serverPolicy(address)
         }

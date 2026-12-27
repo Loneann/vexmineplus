@@ -5,53 +5,54 @@ package dev.lonean.vexmineplus.mixin.client.lobby;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
 import dev.lonean.vexmineplus.client.lobby.LobbyPipelines;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(GameRenderer.class)
 public class MixinRenderSystem {
     @ModifyReturnValue(method = "getRendertypeSolidShader", at = @At("RETURN"))
-    private static ShaderInstance vexmineplus$solid(ShaderInstance original) {
+    private static @Nullable ShaderInstance vexmineplus$solid(@Nullable ShaderInstance original) {
         return LobbyPipelines.solid(original);
     }
 
     @ModifyReturnValue(method = "getRendertypeCutoutMippedShader", at = @At("RETURN"))
-    private static ShaderInstance vexmineplus$cutoutMipped(ShaderInstance original) {
+    private static @Nullable ShaderInstance vexmineplus$cutoutMipped(@Nullable ShaderInstance original) {
         return LobbyPipelines.cutoutMipped(original);
     }
 
     @ModifyReturnValue(method = "getRendertypeCutoutShader", at = @At("RETURN"))
-    private static ShaderInstance vexmineplus$cutout(ShaderInstance original) {
+    private static @Nullable ShaderInstance vexmineplus$cutout(@Nullable ShaderInstance original) {
         return LobbyPipelines.cutout(original);
     }
 
     @ModifyReturnValue(method = "getRendertypeTranslucentShader", at = @At("RETURN"))
-    private static ShaderInstance vexmineplus$translucent(ShaderInstance original) {
+    private static @Nullable ShaderInstance vexmineplus$translucent(@Nullable ShaderInstance original) {
         return LobbyPipelines.translucent(original);
     }
 
     @ModifyReturnValue(method = "getRendertypeTripwireShader", at = @At("RETURN"))
-    private static ShaderInstance vexmineplus$tripwire(ShaderInstance original) {
+    private static @Nullable ShaderInstance vexmineplus$tripwire(@Nullable ShaderInstance original) {
         return LobbyPipelines.tripwire(original);
     }
 
     @ModifyReturnValue(method = "getRendertypeEntityCutoutNoCullShader", at = @At("RETURN"))
-    private static ShaderInstance vexmineplus$entity(ShaderInstance original) {
+    private static @Nullable ShaderInstance vexmineplus$entity(@Nullable ShaderInstance original) {
         return LobbyPipelines.entity(original);
     }
 
     @ModifyReturnValue(method = "getRendertypeEntitySolidShader", at = @At("RETURN"))
-    private static ShaderInstance vexmineplus$hologramSolid(ShaderInstance original) {
+    private static @Nullable ShaderInstance vexmineplus$hologramSolid(@Nullable ShaderInstance original) {
         return LobbyPipelines.hologram(original);
     }
 
     @ModifyReturnValue(method = "getRendertypeEntityCutoutShader", at = @At("RETURN"))
-    private static ShaderInstance vexmineplus$hologramCutout(ShaderInstance original) {
+    private static @Nullable ShaderInstance vexmineplus$hologramCutout(@Nullable ShaderInstance original) {
         return LobbyPipelines.hologram(original);
     }
 
     @ModifyReturnValue(method = "getRendertypeEntityTranslucentShader", at = @At("RETURN"))
-    private static ShaderInstance vexmineplus$hologramTranslucent(ShaderInstance original) {
+    private static @Nullable ShaderInstance vexmineplus$hologramTranslucent(@Nullable ShaderInstance original) {
         return LobbyPipelines.hologram(original);
     }
 }

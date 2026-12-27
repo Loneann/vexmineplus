@@ -1,5 +1,6 @@
 package dev.lonean.vexmineplus.mixin.compat.sodium;
 
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 
@@ -40,14 +41,14 @@ public abstract class MixinShaderChunkRendererLobby {
     @Unique
     private static boolean vexmineplus$resolved;
     @Unique
-    private static MethodHandle vexmineplus$createShader;
+    private static @Nullable MethodHandle vexmineplus$createShader;
     @Unique
-    private static MethodHandle vexmineplus$activeProgram;
+    private static @Nullable MethodHandle vexmineplus$activeProgram;
 
     @Unique
     private final Map<ChunkShaderOptions, GlProgram<ChunkShaderInterface>> vexmineplus$lobbyPrograms = new HashMap<>();
     @Unique
-    private final Map<GlProgram<ChunkShaderInterface>, GlUniformFloat2v> vexmineplus$waveUniforms = new IdentityHashMap<>();
+    private final IdentityHashMap<GlProgram<ChunkShaderInterface>, GlUniformFloat2v> vexmineplus$waveUniforms = new IdentityHashMap<>();
 
     @Unique
     private static boolean vexmineplus$resolve() {
@@ -85,15 +86,17 @@ public abstract class MixinShaderChunkRendererLobby {
     }
 
     @Unique
+    // Sodium's createShader returns a program for the chunk shader interface
     @SuppressWarnings("unchecked")
-    private GlProgram<ChunkShaderInterface> vexmineplus$buildLobbyProgram(ChunkShaderOptions options) {
-        if (!vexmineplus$resolve()) {
+    private @Nullable GlProgram<ChunkShaderInterface> vexmineplus$buildLobbyProgram(ChunkShaderOptions options) {
+        MethodHandle createShader = vexmineplus$resolve() ? vexmineplus$createShader : null;
+        if (createShader == null) {
             return null;
         }
         GlProgram<ChunkShaderInterface> program;
         GlUniformFloat2v wave;
         try {
-            Object built = vexmineplus$createShader.invoke((Object) this, vexmineplus$LOBBY_PATH, options);
+            Object built = createShader.invoke((Object) this, vexmineplus$LOBBY_PATH, options);
             program = (GlProgram<ChunkShaderInterface>) built;
             wave = program.bindUniformOptional(vexmineplus$WAVE_UNIFORM, GlUniformFloat2v::new);
         } catch (Throwable error) {
@@ -127,6 +130,7 @@ public abstract class MixinShaderChunkRendererLobby {
         GlUniformFloat2v wave = this.vexmineplus$waveUniforms.get(active);
         if (wave != null) {
             wave.set(LobbySodiumWave.seconds(), LobbySodiumWave.aim());
+            LobbySodiumWave.sent();
         }
     }
 

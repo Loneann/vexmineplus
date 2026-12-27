@@ -2,9 +2,7 @@ package dev.lonean.vexmineplus.client.party
 
 import net.minecraft.client.Minecraft
 //? if = 1.8.9 {
-/*import dev.lonean.vexmineplus.client.lobby.level
-import dev.lonean.vexmineplus.client.lobby.uuid
-import dev.lonean.vexmineplus.client.lobby.yRot
+/*import dev.lonean.vexmineplus.client.lobby.uuid
 *///?}
 import dev.lonean.vexmineplus.client.lobby.LobbyScene
 import dev.lonean.vexmineplus.client.network.http.responses.Party

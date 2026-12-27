@@ -14,6 +14,7 @@ import dev.lonean.vexmineplus.client.events.day
 import dev.lonean.vexmineplus.client.events.readyAt
 import dev.lonean.vexmineplus.client.events.statusAt
 import dev.lonean.vexmineplus.client.events.theme
+import dev.lonean.vexmineplus.client.gui.lobbyshell.LobbyPage
 import dev.lonean.vexmineplus.client.lobby.BoardDoor
 import dev.lonean.vexmineplus.client.lobby.DoorLook
 import dev.lonean.vexmineplus.client.lobby.GiftDoor
@@ -130,7 +131,7 @@ internal object EventsStage {
 }
 
 @Composable
-internal fun BoxScope.EventRevealHost(onBrowse: (() -> Unit)?) {
+internal fun BoxScope.EventRevealHost(page: LobbyPage, onBrowse: (() -> Unit)?) {
     val (event, slot) = EventsStage.reveal() ?: return
-    ClaimReveal(event, slot, event.theme, onBrowse) { EventsStage.dismiss() }
+    ClaimReveal(event, slot, event.theme, page, onBrowse) { EventsStage.dismiss() }
 }

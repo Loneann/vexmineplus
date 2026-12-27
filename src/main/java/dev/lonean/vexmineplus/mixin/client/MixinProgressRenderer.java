@@ -6,7 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiElement;
 import net.minecraft.client.render.ProgressRenderer;
 import net.minecraft.client.render.Window;
-import net.minecraft.client.render.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import dev.lonean.vexmineplus.client.VexminePlusMainMenuConfig;
 import dev.lonean.vexmineplus.client.gui.MainMenuReplacement;
 import dev.lonean.vexmineplus.client.gui.MenuPanorama;
@@ -21,9 +21,9 @@ public class MixinProgressRenderer {
     @Shadow
     private Minecraft minecraft;
 
-    @ModifyExpressionValue(method = "progressStagePercentage", at = @At(value = "FIELD", target = "Lnet/minecraft/client/render/ProgressRenderer;target:Lnet/minecraft/client/render/pipeline/RenderTarget;"))
+    @ModifyExpressionValue(method = "progressStagePercentage", at = @At(value = "FIELD", target = "Lnet/minecraft/client/render/ProgressRenderer;target:Lcom/mojang/blaze3d/pipeline/RenderTarget;"))
     private RenderTarget vexmineplus$useMainTarget(RenderTarget original) {
-        return VexminePlusMainMenuConfig.getPanoramaInAllMenus() ? this.minecraft.getRenderTarget() : original;
+        return VexminePlusMainMenuConfig.getPanoramaInAllMenus() ? this.minecraft.getMainRenderTarget() : original;
     }
 
     @Inject(method = "progressStagePercentage", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/vertex/Tesselator;end()V", ordinal = 0, shift = At.Shift.AFTER))

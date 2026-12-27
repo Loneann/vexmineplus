@@ -3,14 +3,14 @@ package dev.lonean.vexmineplus.mixin.client.cosmetics;
 //? if = 1.8.9 {
 /*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.llamalad7.mixinextras.sugar.Local;
-import net.minecraft.client.entity.living.player.ClientPlayerEntity;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.render.entity.PlayerRenderer;
 import net.minecraft.client.render.entity.layer.CapeLayer;
 import net.minecraft.client.render.model.entity.PlayerModel;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import dev.lonean.vexmineplus.client.cosmetics.render.CapeLayers;
 import org.spongepowered.asm.mixin.Final;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -24,17 +24,17 @@ public abstract class MixinLegacyCapeLayer {
     private PlayerRenderer parent;
 
     @Unique
-    private Identifier vexmineplus$texture;
+    private @Nullable ResourceLocation vexmineplus$texture;
 
-    @ModifyArg(method = "render(Lnet/minecraft/client/entity/living/player/ClientPlayerEntity;FFFFFFF)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/PlayerRenderer;bindTexture(Lnet/minecraft/resource/Identifier;)V"))
-    private Identifier vexmineplus$captureTexture(Identifier texture) {
+    @ModifyArg(method = "render(Lnet/minecraft/client/player/AbstractClientPlayer;FFFFFFF)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/PlayerRenderer;bindTexture(Lnet/minecraft/resources/ResourceLocation;)V"))
+    private ResourceLocation vexmineplus$captureTexture(ResourceLocation texture) {
         vexmineplus$texture = texture;
         return texture;
     }
 
-    @WrapOperation(method = "render(Lnet/minecraft/client/entity/living/player/ClientPlayerEntity;FFFFFFF)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/model/entity/PlayerModel;renderCape(F)V"))
-    private void vexmineplus$capeLayers(PlayerModel model, float scale, Operation<Void> original, @Local(argsOnly = true) ClientPlayerEntity player, @Local(argsOnly = true, ordinal = 2) float tickDelta) {
-        Identifier texture = vexmineplus$texture;
+    @WrapOperation(method = "render(Lnet/minecraft/client/player/AbstractClientPlayer;FFFFFFF)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/model/entity/PlayerModel;renderCape(F)V"))
+    private void vexmineplus$capeLayers(PlayerModel model, float scale, Operation<Void> original, AbstractClientPlayer player, float unusedLimbSwing, float unusedLimbSwingAmount, float tickDelta) {
+        ResourceLocation texture = vexmineplus$texture;
         vexmineplus$texture = null;
         CapeLayers.renderLegacy(texture, parent, player, tickDelta, () -> original.call(model, scale));
     }

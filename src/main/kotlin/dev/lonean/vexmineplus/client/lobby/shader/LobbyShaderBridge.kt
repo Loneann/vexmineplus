@@ -1,9 +1,9 @@
 package dev.lonean.vexmineplus.client.lobby.shader
 
 //? if iris {
-import dev.lonean.vexmineplus.compat.Mods
+/*import dev.lonean.vexmineplus.compat.Mods
 import dev.lonean.vexmineplus.compat.iris.IrisProbe
-//?}
+*///?}
 import dev.lonean.vexmineplus.client.lobby.LOBBY_LOGGER
 
 enum class Capability { LOBBY_PIPELINE, SSBO_GUARD, TERRAIN_REVEAL, WAVE_UNIFORM, DEPTH_MODEL }
@@ -45,8 +45,8 @@ object LobbyShaderBridges {
 
     private fun probe(): LobbyShaderBridge? {
         //? if iris {
-        if (Mods.iris) return IrisProbe.bridge()
-        //?}
+        /*if (Mods.iris) return IrisProbe.bridge()
+        *///?}
         return null
     }
 }

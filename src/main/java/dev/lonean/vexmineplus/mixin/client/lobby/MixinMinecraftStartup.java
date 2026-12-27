@@ -2,7 +2,7 @@ package dev.lonean.vexmineplus.mixin.client.lobby;
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.Minecraft;
-import net.minecraft.client.render.texture.TextureManager;
+import net.minecraft.client.renderer.texture.TextureManager;
 import dev.lonean.vexmineplus.client.lobby.StartupOverlay;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

@@ -77,8 +77,6 @@ import dev.lonean.vexmineplus.client.gui.lobbyshell.CustomizeKit
 import dev.lonean.vexmineplus.client.network.http.responses.CosmeticGroupKey
 import dev.lonean.vexmineplus.client.network.http.responses.CosmeticType
 import dev.lonean.vexmineplus.client.utils.ClientPlatform
-import dev.lonean.vexmineplus.compat.capes.CosmeticaCapeSource
-import dev.lonean.vexmineplus.compat.capes.OtherCapeModsSource
 import dev.lonean.vexmineplus.compat.capes.WynntilsCapes
 
 private const val WINNER_POLL_MS = 500L
@@ -90,7 +88,6 @@ private val ORDER_LIST_MAX_HEIGHT = 320.dp
 private const val VEXMINEPLUS_CONSENT = "VexminePlus capes need online services."
 internal const val MOJANG_REJOIN_NOTE = "Others see changes after you rejoin."
 private const val WYNNTILS_NOTE = "Wynntils draws this on Wynncraft."
-private const val OTHER_EMPTY = "No cape from your other cape mods."
 
 internal fun capeEntries(
     vexminePlus: List<WardrobeEntry>,
@@ -99,15 +96,12 @@ internal fun capeEntries(
     mojangState: MojangCapeState,
     matches: (String) -> Boolean,
     online: Boolean,
-    otherCape: Boolean,
 ): List<WardrobeEntry> = buildList {
     add(WardrobeEntry.CapeSummary(vexminePlusCape))
     for (provider in CapeOrder.available()) {
         val hasCape = when (provider) {
             CapeProvider.VEXMINEPLUS -> vexminePlusCape != null
             CapeProvider.MOJANG -> (mojangState as? MojangCapeState.Loaded)?.capes?.any { it.active } == true
-            CapeProvider.COSMETICA -> !CosmeticaCapeSource.signedIn() || CosmeticaCapeSource.owned().any { it.equipped }
-            CapeProvider.OTHER -> otherCape
             else -> true
         }
         add(WardrobeEntry.CapeGroup(provider, hasCape, online))
@@ -117,10 +111,13 @@ internal fun capeEntries(
                 vexminePlus.isEmpty() -> add(WardrobeEntry.Note("vexmineplus", vexminePlusEmpty))
                 else -> addAll(vexminePlus)
             }
+
             CapeProvider.MOJANG -> when (mojangState) {
                 MojangCapeState.Idle, MojangCapeState.Loading ->
                     add(WardrobeEntry.Note("minecraft", "Loading your Minecraft capes..."))
+
                 is MojangCapeState.Unavailable -> add(WardrobeEntry.Note("minecraft", mojangState.reason))
+
                 is MojangCapeState.Loaded -> {
                     val capes = mojangState.capes.filter { matches(it.name) }
                     when {
@@ -130,23 +127,9 @@ internal fun capeEntries(
                     }
                 }
             }
-            CapeProvider.COSMETICA -> if (CosmeticaCapeSource.signedIn()) addCosmeticaCapes(matches) else add(WardrobeEntry.ModCape(provider))
-            CapeProvider.OTHER -> add(if (otherCape) WardrobeEntry.ModCape(provider) else WardrobeEntry.Note("other", OTHER_EMPTY))
+
             else -> add(WardrobeEntry.ModCape(provider))
         }
-    }
-}
-
-private fun MutableList<WardrobeEntry>.addCosmeticaCapes(matches: (String) -> Boolean) {
-    CosmeticaCapeSource.refreshIfStale()
-    val owned = CosmeticaCapeSource.owned()
-    val capes = owned.filter { matches(it.name) }
-    when {
-        capes.isNotEmpty() -> capes.mapTo(this) { WardrobeEntry.SourceCape(it) }
-        CosmeticaCapeSource.failed -> add(WardrobeEntry.Note("cosmetica", "Couldn't load your Cosmetica capes. Try again later."))
-        !CosmeticaCapeSource.loaded() || CosmeticaCapeSource.loading -> add(WardrobeEntry.Note("cosmetica", "Loading your Cosmetica capes..."))
-        owned.isEmpty() -> add(WardrobeEntry.Note("cosmetica", "None of your Cosmetica outfits has a cape yet."))
-        else -> add(WardrobeEntry.Note("cosmetica", "No Cosmetica capes match your search."))
     }
 }
 
@@ -167,8 +150,7 @@ internal fun CapesPage(
 ) {
     val mojangState = MojangCapeService.state
     val revision = CapeOrder.revision
-    val otherCape = rememberLocalModCape(CapeProvider.OTHER) != null
-    val entries = remember(items, mojangState, revision, online, otherCape) {
+    val entries = remember(items, mojangState, revision, online) {
         val owned = items.filter { it.type == CosmeticType.Cape && it.owned }
         capeEntries(
             vexminePlus = owned.map { WardrobeEntry.Owned(it) },
@@ -177,7 +159,6 @@ internal fun CapesPage(
             mojangState = mojangState,
             matches = { true },
             online = online,
-            otherCape = otherCape,
         )
     }
     BoxWithConstraints(modifier) {
@@ -240,14 +221,14 @@ internal fun rememberLocalCapeWinner(): CapeProvider? {
 }
 
 @Composable
-internal fun rememberModCapeName(provider: CapeProvider): String {
-    val name by produceState(modCapeName(provider), provider) {
+private fun rememberCapeFromAnotherMod(): Boolean {
+    val worn by produceState(CapeResolver.localFromAnotherMod()) {
         while (true) {
-            value = modCapeName(provider)
-            delay(MOD_CAPE_POLL_MS)
+            value = CapeResolver.localFromAnotherMod()
+            delay(WINNER_POLL_MS)
         }
     }
-    return name
+    return worn
 }
 
 @Composable
@@ -282,10 +263,15 @@ internal fun capeName(item: CosmeticUiItem, variantId: Int? = item.equippedVaria
 
 internal fun modCapeName(provider: CapeProvider): String =
     when (provider) {
-        CapeProvider.OTHER -> OtherCapeModsSource.localLabel() ?: "Cape from another mod"
         CapeProvider.VEXMINE_CAPES -> "Your cape"
         else -> "${provider.displayName} cape"
     }
+
+/** What to file the picture of a mod's cape under. Vexmine Capes has a texture per frame, and one picture does for all of them. */
+internal fun modCapeArt(provider: CapeProvider, texture: Identifier?): String? {
+    val id = texture?.toString() ?: return null
+    return if (provider == CapeProvider.VEXMINE_CAPES) id.substringBeforeLast('/') else id
+}
 
 internal fun modCapeNote(provider: CapeProvider, texture: Identifier?): String = when {
     provider == CapeProvider.WYNNTILS -> WYNNTILS_NOTE
@@ -294,15 +280,10 @@ internal fun modCapeNote(provider: CapeProvider, texture: Identifier?): String =
     else -> "Only changes what you see."
 }
 
-internal fun hostOf(url: String): String = url.substringAfter("://").substringBefore('/')
-
 internal class CapeEditor(val label: String, val icon: String)
 
-internal fun capeEditor(provider: CapeProvider): CapeEditor? {
-    val source = CapeSources.of(provider) ?: return null
-    source.editLabel?.let { return CapeEditor(it, "settings") }
-    return source.editUrl?.let { CapeEditor("Change on ${hostOf(it)}", "external-link") }
-}
+internal fun capeEditor(provider: CapeProvider): CapeEditor? =
+    CapeSources.of(provider)?.editLabel?.let { CapeEditor(it, "settings") }
 
 internal fun openCapeEditor(provider: CapeProvider, onStatus: (String) -> Unit) {
     val source = CapeSources.of(provider) ?: return
@@ -312,15 +293,11 @@ internal fun openCapeEditor(provider: CapeProvider, onStatus: (String) -> Unit) 
     }
 }
 
-private fun sourceName(provider: CapeProvider): String =
-    if (provider == CapeProvider.OTHER) "another cape mod" else provider.displayName
-
 private fun whoSees(provider: CapeProvider): String = when (provider) {
     CapeProvider.MOJANG -> "Everyone sees this."
     CapeProvider.VEXMINEPLUS -> "Players with VexminePlus see this."
-    CapeProvider.OTHER -> "Players with that cape mod see this."
+    CapeProvider.VEXMINE_CAPES -> "Players with Vexmine Capes see this."
     CapeProvider.WYNNTILS -> "Players with Wynntils see this on Wynncraft."
-    else -> "Players with ${provider.displayName} see this."
 }
 
 @Composable
@@ -344,19 +321,22 @@ internal fun CapeCardNote(note: String) {
 internal fun CapeSummary(vexminePlusCape: String?) {
     val theme = PolyTheme.current
     val winner = rememberLocalCapeWinner()
-    val otherName = rememberModCapeName(CapeProvider.OTHER)
+    val fromAnotherMod = rememberCapeFromAnotherMod()
     var ordering by remember { mutableStateOf(false) }
     val name = when (winner) {
-        null -> "No cape is showing"
+        null -> if (fromAnotherMod) "Cape from another mod" else "No cape is showing"
         CapeProvider.VEXMINEPLUS -> vexminePlusCape ?: "VexminePlus cape"
         CapeProvider.MOJANG -> (MojangCapeService.state as? MojangCapeState.Loaded)?.capes?.firstOrNull { it.active }?.name ?: "Minecraft cape"
-        CapeProvider.OTHER -> otherName
         else -> modCapeName(winner)
     }
     val detail = when {
+        winner == null && fromAnotherMod -> "Another cape mod put this on you. A VexminePlus cape would show instead."
+
         winner == null -> "Equip a cape below, or check your cape order."
+
         winner != CapeProvider.VEXMINEPLUS && vexminePlusCape != null && !CapeOrder.isEnabled(CapeProvider.VEXMINEPLUS) ->
             "${whoSees(winner)} Players with VexminePlus still see your VexminePlus cape."
+
         else -> whoSees(winner)
     }
     Row(
@@ -396,22 +376,25 @@ internal fun CapeProviderHeading(provider: CapeProvider, hasCape: Boolean, onlin
     val editor = capeEditor(provider)
     val status = when {
         !enabled -> "Off in cape order"
+
         provider == CapeProvider.VEXMINEPLUS -> if (online) "Signed in" else "Online services off"
+
         provider == CapeProvider.MOJANG -> when (MojangCapeService.state) {
             is MojangCapeState.Loaded -> "Signed in"
             is MojangCapeState.Unavailable -> "Unavailable"
             else -> "Loading"
         }
-        provider == CapeProvider.COSMETICA -> if (CosmeticaCapeSource.signedIn()) "Signed in" else "Sign in to Cosmetica"
+
         else -> "Installed"
     }
     val hint = when {
         !enabled && provider == CapeProvider.MOJANG -> "Off in your cape order. Players without VexminePlus still see it."
+
         !enabled -> "Off in your cape order, so you won't see these capes."
-        provider == CapeProvider.COSMETICA && !CosmeticaCapeSource.signedIn() ->
-            "Cosmetica isn't signed in, so you can only show or hide its cape here."
+
         hasCape && winner != null && winner != provider && order.indexOf(winner) < order.indexOf(provider) ->
-            "Your cape from ${sourceName(winner)} shows instead because it's higher in your cape order."
+            "Your cape from ${winner.displayName} shows instead because it's higher in your cape order."
+
         else -> null
     }
     Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {

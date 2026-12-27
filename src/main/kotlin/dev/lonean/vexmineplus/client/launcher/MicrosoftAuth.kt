@@ -51,7 +51,7 @@ object MicrosoftAuth {
     private val LOGGER = LogManager.getLogger("VexminePlus/Accounts")
 
     /** Lonean's own Azure app. It can sign in to Minecraft only once Mojang approves it */
-    @Suppress("unused")
+    @Suppress("unused") // kept ready for the switch described at CLIENT_ID
     private const val LONEAN_CLIENT_ID = "4258ba73-421a-47cc-85cd-0908bf10c034"
 
     /**
@@ -249,12 +249,16 @@ object MicrosoftAuth {
             }.getOrNull()
             when (error?.error) {
                 "authorization_pending" -> delay(intervalSeconds.seconds)
+
                 "slow_down" -> {
                     intervalSeconds += 5
                     delay(intervalSeconds.seconds)
                 }
+
                 "expired_token" -> throw MicrosoftAuthErrors.deviceExpired()
+
                 null -> throw MicrosoftAuthErrors.forStep(MsaAuthStep.DeviceCodePoll)
+
                 else -> throw MicrosoftAuthErrors.deviceFailed(error.errorDescription ?: error.error)
             }
         }
@@ -296,11 +300,14 @@ object MicrosoftAuth {
                 )
                 RedirectPage.FAILED
             }
+
             query["state"] != null && query["state"] != expectedState -> RedirectPage.FAILED
+
             code != null -> {
                 result.complete(code)
                 RedirectPage.SUCCESS
             }
+
             else -> RedirectPage.WAITING
         }
         respond(exchange, page)
@@ -519,7 +526,7 @@ object MicrosoftAuth {
               </main>
             </body></html>
         """.trimIndent().toByteArray(StandardCharsets.UTF_8)
-        runCatching {
+        val _ = runCatching {
             exchange.responseHeaders.add("Content-Type", "text/html; charset=utf-8")
             exchange.sendResponseHeaders(200, body.size.toLong())
             exchange.responseBody.use { it.write(body) }

@@ -1,11 +1,11 @@
 package dev.lonean.vexmineplus.mixin.client;
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.gui.screen.Screen;
+/*import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screen.menu.options.SoundsScreen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.resource.language.I18n;
-import net.minecraft.client.sound.SoundCategory;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.sounds.SoundSource;
 import dev.lonean.vexmineplus.compat.SoundTweaksCompat;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -21,12 +21,12 @@ public abstract class MixinSoundsScreen extends Screen {
     @Inject(method = "init", at = @At("TAIL"))
     private void vexmineplus$addSoundTweaksButton(CallbackInfo ci) {
         if (!SoundTweaksCompat.available()) return;
-        int row = 1 + SoundCategory.values().length / 2;
-        this.buttons.add(new ButtonWidget(vexmineplus$SOUNDTWEAKS_BUTTON, this.width / 2 - 155, this.height / 6 - 12 + 24 * row, 310, 20, I18n.translate(SoundTweaksCompat.BUTTON_KEY)));
+        int row = 1 + SoundSource.values().length / 2;
+        this.buttons.add(new Button(vexmineplus$SOUNDTWEAKS_BUTTON, this.width / 2 - 155, this.height / 6 - 12 + 24 * row, 310, 20, I18n.get(SoundTweaksCompat.BUTTON_KEY)));
     }
 
     @Inject(method = "buttonClicked", at = @At("HEAD"))
-    private void vexmineplus$openSoundTweaks(ButtonWidget button, CallbackInfo ci) {
+    private void vexmineplus$openSoundTweaks(Button button, CallbackInfo ci) {
         if (button.active && button.id == vexmineplus$SOUNDTWEAKS_BUTTON) SoundTweaksCompat.openFrom(this);
     }
 }

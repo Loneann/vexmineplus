@@ -30,11 +30,8 @@ object VexminePlusRecentServers {
 
     const val PINNED_MAX = 4
 
-    //? if > 1.8.9 {
     private val file: File by lazy { File(Minecraft.getInstance().gameDirectory, "vexmineplus/recent_servers.json") }
-    //?} else {
-    /*private val file: File by lazy { File(Minecraft.getInstance().gameDir, "vexmineplus/recent_servers.json") }
-    *///?}
+
     private val recents = mutableListOf<RecentServer>()
     private val pins = mutableListOf<RecentServer>()
     private var realmsCollapsed = false
@@ -43,7 +40,7 @@ object VexminePlusRecentServers {
     private fun ensureLoaded() {
         if (loaded) return
         loaded = true
-        runCatching {
+        val _ = runCatching {
             if (file.exists()) {
                 val state = VexminePlusClient.JSON.decodeFromString(State.serializer(), file.readText())
                 recents.clear()
@@ -56,7 +53,7 @@ object VexminePlusRecentServers {
     }
 
     private fun persist() {
-        runCatching {
+        val _ = runCatching {
             file.parentFile?.mkdirs()
             val state = State(recents.toList(), pins.toList(), realmsCollapsed)
             file.writeText(VexminePlusClient.JSON.encodeToString(State.serializer(), state))

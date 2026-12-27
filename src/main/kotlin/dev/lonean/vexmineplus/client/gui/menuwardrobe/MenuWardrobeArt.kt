@@ -21,7 +21,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.texture.DynamicTexture
 //? if >= 1.21.10
 import net.minecraft.core.ClientAsset
 import net.minecraft.resources.Identifier
@@ -37,6 +36,8 @@ import dev.lonean.vexmineplus.client.gui.wardrobe.EmoteThumbnail
 import dev.lonean.vexmineplus.client.gui.wardrobe.FRONT_YAW_DEG
 import dev.lonean.vexmineplus.client.gui.wardrobe.rememberCosmeticPreviewSource
 import dev.lonean.vexmineplus.client.network.http.responses.CosmeticType
+//$ dynamic_texture
+import dev.lonean.vexmineplus.client.utils.DynamicTexture; import dev.lonean.vexmineplus.client.utils.register
 import kotlin.math.min
 import kotlin.math.roundToInt
 

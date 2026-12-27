@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import dev.lonean.vexmineplus.client.featured.FeaturedServerModelsKt;
 import dev.lonean.vexmineplus.client.featured.ServerFolders;
 import org.spongepowered.asm.mixin.Final;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -31,20 +32,31 @@ import net.minecraft.client.gui.screens.ManageServerScreen;
 /*@Mixin(EditServerScreen.class)
 *///?}
 public abstract class MixinManageServerScreen extends Screen {
-    @Unique private static final int ROW_HEIGHT = 24;
-    @Unique private static final int BOX_WIDTH = 176;
-    @Unique private static final int PICK_SIZE = 20;
-    @Unique private static final int MAX_FOLDER_LENGTH = 32;
+    @Unique
+    private static final int ROW_HEIGHT = 24;
+    @Unique
+    private static final int BOX_WIDTH = 176;
+    @Unique
+    private static final int PICK_SIZE = 20;
+    @Unique
+    private static final int MAX_FOLDER_LENGTH = 32;
 
-    @Shadow @Final private ServerData serverData;
-    @Shadow private EditBox ipEdit;
-    @Shadow private EditBox nameEdit;
-    @Unique private String vexmineplus$folder;
+    @Shadow
+    @Final
+    private ServerData serverData;
+    @Shadow
+    private EditBox ipEdit;
+    @Shadow
+    private EditBox nameEdit;
+    @Unique
+    private @Nullable String vexmineplus$folder;
 
     protected MixinManageServerScreen(Component title) {
         super(title);
     }
 
+    // widgets are matched by identity
+    @SuppressWarnings("ReferenceEquality")
     @Inject(method = "init", at = @At("TAIL"))
     private void vexmineplus$addFolderBox(CallbackInfo ci) {
         int top = this.height / 4 + 72;
@@ -64,8 +76,8 @@ public abstract class MixinManageServerScreen extends Screen {
         addRenderableWidget(box);
 
         var pick = Button.builder(Component.literal("\u25BC"), button -> box.setValue(vexmineplus$nextFolder(box.getValue())))
-            .bounds(this.width / 2 + 100 - PICK_SIZE, top, PICK_SIZE, PICK_SIZE)
-            .build();
+                .bounds(this.width / 2 + 100 - PICK_SIZE, top, PICK_SIZE, PICK_SIZE)
+                .build();
         pick.setTooltip(Tooltip.create(Component.translatable("vexmineplus.serverFolder.pick")));
         pick.active = !ServerFolders.names().isEmpty();
         addRenderableWidget(pick);
@@ -91,23 +103,24 @@ public abstract class MixinManageServerScreen extends Screen {
         var previous = serverData.ip;
         var address = ipEdit.getValue();
         if (previous != null && !previous.isBlank()
-            && !FeaturedServerModelsKt.normalizeServerAddress(previous).equals(FeaturedServerModelsKt.normalizeServerAddress(address))) {
+                && !FeaturedServerModelsKt.normalizeServerAddress(previous).equals(FeaturedServerModelsKt.normalizeServerAddress(address))) {
             ServerFolders.forget(previous);
         }
         ServerFolders.setFolder(address, vexmineplus$folder);
     }
 }
 //?} else {
-/*import net.minecraft.client.gui.screen.Screen;
+/*import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screen.menu.multiplayer.AddServerScreen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.options.ServerListEntry;
-import net.minecraft.client.resource.language.I18n;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.resources.language.I18n;
 import dev.lonean.vexmineplus.client.featured.FeaturedServerModelsKt;
 import dev.lonean.vexmineplus.client.featured.FeaturedServerVanillaRenderer;
 import dev.lonean.vexmineplus.client.featured.ServerFolders;
 import org.spongepowered.asm.mixin.Final;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -126,13 +139,13 @@ public abstract class MixinManageServerScreen extends Screen {
     @Unique private static final int PICK_BUTTON_ID = 0x50505302;
     @Unique private static final int HINT_COLOR = 0x707070;
 
-    @Shadow @Final private ServerListEntry server;
-    @Shadow private TextFieldWidget addressField;
-    @Shadow private TextFieldWidget serverNameField;
+    @Shadow @Final private ServerData server;
+    @Shadow private EditBox addressField;
+    @Shadow private EditBox serverNameField;
 
-    @Unique private TextFieldWidget vexmineplus$folderField;
-    @Unique private ButtonWidget vexmineplus$pickButton;
-    @Unique private String vexmineplus$folder;
+    @Unique private @Nullable EditBox vexmineplus$folderField;
+    @Unique private @Nullable Button vexmineplus$pickButton;
+    @Unique private @Nullable String vexmineplus$folder;
 
     @Inject(method = "init", at = @At("RETURN"))
     private void vexmineplus$addFolderBox(CallbackInfo ci) {
@@ -141,13 +154,13 @@ public abstract class MixinManageServerScreen extends Screen {
             if (button.y >= top) button.y += ROW_HEIGHT;
         }
 
-        if (vexmineplus$folderField != null) vexmineplus$folder = vexmineplus$folderField.getText();
+        if (vexmineplus$folderField != null) vexmineplus$folder = vexmineplus$folderField.getValue();
         if (vexmineplus$folder == null) vexmineplus$folder = Objects.requireNonNullElse(ServerFolders.folderOf(server.ip), "");
-        vexmineplus$folderField = new TextFieldWidget(2, textRenderer, this.width / 2 - 100, top, BOX_WIDTH, 20);
+        vexmineplus$folderField = new EditBox(2, font, this.width / 2 - 100, top, BOX_WIDTH, 20);
         vexmineplus$folderField.setMaxLength(MAX_FOLDER_LENGTH);
-        vexmineplus$folderField.setText(vexmineplus$folder);
+        vexmineplus$folderField.setValue(vexmineplus$folder);
 
-        vexmineplus$pickButton = new ButtonWidget(PICK_BUTTON_ID, this.width / 2 + 100 - PICK_SIZE, top, PICK_SIZE, PICK_SIZE, "");
+        vexmineplus$pickButton = new Button(PICK_BUTTON_ID, this.width / 2 + 100 - PICK_SIZE, top, PICK_SIZE, PICK_SIZE, "");
         vexmineplus$pickButton.active = !ServerFolders.names().isEmpty();
         buttons.add(vexmineplus$pickButton);
     }
@@ -182,9 +195,9 @@ public abstract class MixinManageServerScreen extends Screen {
     private void vexmineplus$renderFolderBox(int mouseX, int mouseY, float tickDelta, CallbackInfo ci) {
         if (vexmineplus$folderField == null) return;
         vexmineplus$folderField.render();
-        if (vexmineplus$folderField.getText().isEmpty() && !vexmineplus$folderField.isFocused()) {
-            textRenderer.drawWithShadow(
-                I18n.translate("vexmineplus.serverFolder.hint"),
+        if (vexmineplus$folderField.getValue().isEmpty() && !vexmineplus$folderField.isFocused()) {
+            font.drawWithShadow(
+                I18n.get("vexmineplus.serverFolder.hint"),
                 vexmineplus$folderField.x + 4,
                 vexmineplus$folderField.y + 6,
                 HINT_COLOR
@@ -193,25 +206,27 @@ public abstract class MixinManageServerScreen extends Screen {
         var pick = vexmineplus$pickButton;
         if (pick == null) return;
         FeaturedServerVanillaRenderer.triangleDown(pick.x + 7, pick.y + 8, pick.active ? 0xFFFFFFFF : 0xFFA0A0A0);
-        if (pick.isHovered()) renderTooltip(I18n.translate("vexmineplus.serverFolder.pick"), mouseX, mouseY);
+        if (pick.isHovered()) renderTooltip(I18n.get("vexmineplus.serverFolder.pick"), mouseX, mouseY);
     }
 
     @Inject(method = "buttonClicked", at = @At("HEAD"), cancellable = true)
-    private void vexmineplus$handleFolderButtons(ButtonWidget button, CallbackInfo ci) {
+    // buttons are matched by identity
+    @SuppressWarnings("ReferenceEquality")
+    private void vexmineplus$handleFolderButtons(Button button, CallbackInfo ci) {
         if (button == null || !button.active || vexmineplus$folderField == null) return;
         if (button == vexmineplus$pickButton) {
-            vexmineplus$folderField.setText(vexmineplus$nextFolder(vexmineplus$folderField.getText()));
+            vexmineplus$folderField.setValue(vexmineplus$nextFolder(vexmineplus$folderField.getValue()));
             ci.cancel();
             return;
         }
         if (button.id != 0) return;
         var previous = server.ip;
-        var address = addressField.getText();
+        var address = addressField.getValue();
         if (previous != null && !previous.isBlank()
             && !FeaturedServerModelsKt.normalizeServerAddress(previous).equals(FeaturedServerModelsKt.normalizeServerAddress(address))) {
             ServerFolders.forget(previous);
         }
-        ServerFolders.setFolder(address, vexmineplus$folderField.getText());
+        ServerFolders.setFolder(address, vexmineplus$folderField.getValue());
     }
 
     @Unique

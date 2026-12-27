@@ -2,27 +2,18 @@ package dev.lonean.vexmineplus.mixin.client.cosmetics;
 
 //? if >= 1.21.10 {
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
-//?}
-
-//? if >= 1.21.4 {
 import dev.lonean.vexmineplus.client.cosmetics.access.AvatarEmoteRenderAccess;
 import dev.lonean.vexmineplus.client.cosmetics.signals.PlayerSignalRecord;
 import dev.lonean.vexmineplus.client.cosmetics.signals.PlayerSignalsRenderAccess;
 import dev.lonean.vexmineplus.client.emotes.playback.EmoteController;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
-//?}
 
-//? if >= 1.21.10 {
 @Mixin(AvatarRenderState.class)
-//?}
-public class MixinAvatarRenderState
-    //? if >= 1.21.4
-    implements AvatarEmoteRenderAccess, PlayerSignalsRenderAccess
-{
-    //? if >= 1.21.4 {
+public class MixinAvatarRenderState implements AvatarEmoteRenderAccess, PlayerSignalsRenderAccess {
     @Unique
-    private EmoteController vexmineplus$boundEmoteController;
+    private @Nullable EmoteController vexmineplus$boundEmoteController;
 
     @Override
     public EmoteController vexmineplus$boundEmoteController() {
@@ -40,16 +31,16 @@ public class MixinAvatarRenderState
     }
 
     @Unique
-    private PlayerSignalRecord vexmineplus$signals;
+    private @Nullable PlayerSignalRecord vexmineplus$signals;
 
     @Override
-    public PlayerSignalRecord vexmineplus$signals() {
+    public @Nullable PlayerSignalRecord vexmineplus$signals() {
         return vexmineplus$signals;
     }
 
     @Override
-    public void vexmineplus$setSignals(PlayerSignalRecord record) {
+    public void vexmineplus$setSignals(@Nullable PlayerSignalRecord record) {
         vexmineplus$signals = record;
     }
-    //?}
 }
+//?}

@@ -20,6 +20,7 @@ import dev.lonean.vexmineplus.BackendUrl
 import dev.lonean.vexmineplus.VexminePlusConstants
 import dev.lonean.vexmineplus.client.emotes.EmoteWheelKeybind
 import dev.lonean.vexmineplus.client.emotes.duo.DuoEmotes
+import dev.lonean.vexmineplus.client.featured.FeaturedServers
 import dev.lonean.vexmineplus.client.features.OnboardingFeatures
 import dev.lonean.vexmineplus.client.gui.ClientWatermark
 import dev.lonean.vexmineplus.client.gui.MenuHudPreviews
@@ -75,6 +76,9 @@ object VexminePlusConfig : Config("${VexminePlusConstants.ID}.json", "${VexmineP
     var onboardingModSettingsVersion = 0
 
     @JvmStatic @Include
+    var onboardingAnsweredCards = mutableListOf<String>()
+
+    @JvmStatic @Include
     var adaptiveBlurApplied = false
 
     @JvmStatic @Include
@@ -123,6 +127,14 @@ object VexminePlusConfig : Config("${VexminePlusConstants.ID}.json", "${VexmineP
         description = "Show how long the game took to load once it finishes starting.",
     )
     var startupTimeNotification = false
+
+    @JvmStatic
+    @Switch(
+        title = "Connection Notifications",
+        description = "Show a notification when the connection to VexminePlus drops or comes back.",
+    )
+    @Volatile
+    var connectionNotifications = true
 
     @JvmStatic
     @Switch(
@@ -300,15 +312,14 @@ object VexminePlusConfig : Config("${VexminePlusConstants.ID}.json", "${VexmineP
     @JvmStatic @Include
     var onboardingGuidesShown = 0
 
-    /** Gamma Utils' brightness as the mod stores it, where 100 is vanilla maximum. */
     @JvmStatic @Include
-    var onboardingGamma = 100f
+    var onboardingGammaEnabled = false
 
     @JvmStatic @Include
-    var onboardingGammaToggled = 1500f
+    var onboardingGamma = 1500f
 
     @JvmStatic @Include
-    var onboardingGammaSmooth = false
+    var onboardingGammaSmooth = true
 
     @JvmStatic @Include
     var onboardingGammaSettled = false
@@ -318,6 +329,79 @@ object VexminePlusConfig : Config("${VexminePlusConstants.ID}.json", "${VexmineP
 
     @JvmStatic @Include
     var onboardingBlockHighlightSettled = false
+
+    @JvmStatic
+    @Switch(
+        title = "Notify on Server Setting Changes",
+        description = "Show a notification whenever a server changes or resets one of your mod settings. Useful for debugging server integrations.",
+        category = "Multiplayer",
+    )
+    var notifyServerSettingChanges = false
+
+    @JvmStatic
+    @Switch(
+        title = "Sponsored Servers",
+        description = "Show sponsored servers on the main menu and in the server list.",
+        category = "Multiplayer",
+    )
+    @Volatile
+    var sponsoredServers = true
+
+    @JvmStatic
+    @Switch(
+        title = "Lunar Client Server Features",
+        description = "Let servers that support Lunar Client (Apollo) show their holograms, waypoints, cooldowns, team markers and other extras.",
+        category = "Multiplayer",
+    )
+    var apolloEnabled = true
+
+    @JvmStatic
+    @Switch(
+        title = "Server Holograms",
+        description = "Show floating text that servers place in the world through Lunar Client support.",
+        category = "Multiplayer",
+    )
+    var apolloHolograms = true
+
+    @JvmStatic
+    @Switch(
+        title = "Server Cooldowns",
+        description = "Show item cooldowns that servers send, such as shield or ender pearl cooldowns.",
+        category = "Multiplayer",
+    )
+    var apolloCooldowns = true
+
+    @JvmStatic
+    @Switch(
+        title = "Server Timers",
+        description = "Show stopwatches and timers that servers send.",
+        category = "Multiplayer",
+    )
+    var apolloTimers = true
+
+    @JvmStatic
+    @Switch(
+        title = "Team Markers",
+        description = "Show a marker above teammates when a server shares your team.",
+        category = "Multiplayer",
+    )
+    var apolloTeamMarkers = true
+
+    @JvmStatic
+    @Switch(
+        title = "Server Markers",
+        description = "Show map markers and pings that servers place.",
+        category = "Multiplayer",
+    )
+    var apolloMarkers = true
+
+    @JvmStatic
+    @Switch(
+        title = "Build Height Limit",
+        description = "Show the build height limit when a server sends it.",
+        category = "Multiplayer",
+    )
+    var apolloHeightLimit = true
 
     @JvmStatic
     @Switch(
@@ -619,6 +703,14 @@ object VexminePlusConfig : Config("${VexminePlusConstants.ID}.json", "${VexmineP
     )
     var acceptedLegalTerms = true
 
+    @JvmStatic
+    @Switch(
+        title = "Send Crash Reports",
+        description = "Send crashes and errors, with your installed mods and basic system info, to Lonean through Sentry so they can be fixed.",
+        category = "Privacy",
+    )
+    var crashReports = true
+
     @Keybind(
         title = "Socials Menu",
         subcategory = "Keybinds",
@@ -760,6 +852,10 @@ object VexminePlusConfig : Config("${VexminePlusConstants.ID}.json", "${VexmineP
         addCallback("acceptedLegalTerms") {
             PrivacyEnforcement.onConfigChanged(acceptedLegalTerms)
         }
+
+        addCallback("crashReports") { PrivacyEnforcement.onCrashReportsChanged(crashReports) }
+
+        addCallback("sponsoredServers") { FeaturedServers.applyConsent() }
 
         addCallback<Boolean>("oneConfigSection") { shown ->
             VexminePlusOneConfigIntegration.showSection(shown)

@@ -69,7 +69,7 @@ import dev.lonean.vexmineplus.client.gui.controllerFocusOnly
 import dev.lonean.vexmineplus.client.gui.lobbyshell.LobbyIcons
 import dev.lonean.vexmineplus.client.gui.SocialTextPrimary
 import dev.lonean.vexmineplus.client.lobby.LobbySceneStore
-import dev.lonean.vexmineplus.client.serverapi.ServerApiProtocol
+import dev.lonean.vexmineplus.server.VexmineClientProtocol
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.AnchoredPopupButton
@@ -108,7 +108,7 @@ private class ServerEditForm(server: ServerData?) {
     val target: String get() = address.text.trim()
     val addressValid: Boolean get() = ServerAddress.isValidAddress(target)
     val displayName: String get() = name.text.ifEmpty { I18n.get(DEFAULT_NAME_KEY) }
-    val captureBlocked: Boolean get() = LobbySceneStore.serverPolicy(target) == ServerApiProtocol.ScenePolicy.DENY
+    val captureBlocked: Boolean get() = LobbySceneStore.serverPolicy(target) == VexmineClientProtocol.ScenePolicy.DENY
     val captureOn: Boolean get() = !captureBlocked && (captureDraft ?: (LobbySceneStore.serverChoice(if (isNew) target else initialAddress) != false))
 
     fun applyCapture() {
@@ -230,6 +230,7 @@ private fun dialogKey(event: KeyEvent, save: () -> Unit): Boolean {
             save()
             true
         }
+
         else -> false
     }
 }

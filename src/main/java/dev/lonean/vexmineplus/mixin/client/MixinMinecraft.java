@@ -14,7 +14,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 //? if = 1.8.9 {
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import net.minecraft.client.options.GameOptions;
 import dev.lonean.vexmineplus.VexminePlusEntrypoint;
 *///?}
 
@@ -51,9 +50,9 @@ public class MixinMinecraft {
         return VexminePlusEntrypoint.remap(VexminePlusEntrypoint.clearShaders, key);
     }
 
-    @ModifyExpressionValue(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screen/Screen;isControlDown()Z"))
+    @ModifyExpressionValue(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;hasControlDown()Z"))
     private boolean vexmineplus$dropStackModifier(boolean controlDown) {
-        return controlDown || GameOptions.isPressed(VexminePlusEntrypoint.dropModifier);
+        return controlDown || VexminePlusEntrypoint.isDropModifierPressed();
     }
     *///?}
 
@@ -64,7 +63,7 @@ public class MixinMinecraft {
     *///?} elif > 1.8.9 {
     /*@ModifyExpressionValue(method = "runTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;getFramerateLimit()I"))
     *///?} else {
-    /*@ModifyExpressionValue(method = {"runGame", "isFramerateValid"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;getMaxFramerate()I"))
+    /*@ModifyExpressionValue(method = {"runGame", "isFramerateValid"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;getFramerateLimit()I"))
     *///?}
     private int vexmineplus$throttleMinimizedMenu(int limit) {
         return ClientPlatform.INSTANCE.menuFrameLimit(limit);

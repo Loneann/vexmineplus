@@ -48,7 +48,7 @@ object VexminePlusSentry {
      * Without it crash reporting stays off, like VexmineClient's `VEXMINE_SENTRY_DSN`.
      */
     private val DSN: String? = Properties().apply {
-        VexminePlusSentry::class.java.getResourceAsStream("/vexmineplus-build.properties")?.use(::load)
+        VexminePlusSentry::class.java.getResourceAsStream("/vexmineplus-secrets.properties")?.use(::load)
     }.getProperty("sentry.dsn")?.trim()?.takeIf { it.isNotEmpty() }
 
     private const val MAX_EVENTS_PER_SIGNATURE = 5
@@ -154,10 +154,12 @@ object VexminePlusSentry {
         is ExceptionInInitializerError,
         is BootstrapMethodError,
         -> true
+
         is RuntimeException -> throwable.message?.let { m ->
             m.startsWith("Could not execute entrypoint stage") ||
                 m.startsWith("Mixin transformation of")
         } == true
+
         else -> false
     }
 
@@ -214,9 +216,10 @@ object VexminePlusSentry {
         gameThread = Thread.currentThread()
     }
 
+    @Synchronized
     fun initialize() {
         val dsn = DSN ?: return
-        if (!PrivacyConsent.allowsOnlineServices()) return
+        if (!PrivacyConsent.allowsCrashReports()) return
         if (!started.compareAndSet(false, true)) return
 
         val dev = FabricLoader.getInstance().isDevelopmentEnvironment
@@ -237,6 +240,7 @@ object VexminePlusSentry {
                 event.serverName = null
                 val t = event.throwable
                 when {
+                    !PrivacyConsent.allowsCrashReports() -> null
                     t != null && isNeverReported(t) -> null
                     !acceptUncaughtException(event) -> null
                     !allowByRecentReports(event) -> null
@@ -247,27 +251,28 @@ object VexminePlusSentry {
 
         val ourHub = Hub(options)
         options.integrations.forEach { integration ->
-            runCatching { integration.register(ourHub, options) }
+            val _ = runCatching { integration.register(ourHub, options) }
         }
         hub = ourHub
 
         installRuntimeContext(ourHub, minecraftVersion)
 
-        runCatching { overflowReporter.execute { } }
+        val _ = runCatching { overflowReporter.execute { } }
     }
 
     fun shutdown() {
-        if (!started.compareAndSet(true, false)) return
-        signatureCounts.clear()
-        val ourHub = hub ?: return
-        hub = null
-        runCatching { ourHub.close() }
+        val ourHub = synchronized(this) {
+            if (!started.compareAndSet(true, false)) return
+            signatureCounts.clear()
+            hub.also { hub = null }
+        } ?: return
+        val _ = runCatching { ourHub.close() }
     }
 
     internal fun activeHub(): IHub? = hub?.takeIf { it.isEnabled }
 
     private fun installRuntimeContext(hub: IHub, minecraftVersion: String) {
-        runCatching {
+        val _ = runCatching {
             val loader = FabricLoader.getInstance()
             val mods = loader.allMods
                 .map { "${it.metadata.id}@${it.metadata.version.friendlyString}" }
@@ -312,13 +317,13 @@ object VexminePlusSentry {
     // Uncaught exceptions off the game thread generally do not crash the game
     private fun acceptUncaughtException(event: SentryEvent): Boolean {
         val wrapper = event.throwableMechanism as? ExceptionMechanismException ?: return true
-        if (wrapper.exceptionMechanism?.type != UNCAUGHT_MECHANISM) return true
+        if (wrapper.exceptionMechanism.type != UNCAUGHT_MECHANISM) return true
 
         val onGameThread = gameThread?.let { it === wrapper.thread } == true
         if (!onGameThread) return false
 
         val kind = CrashKind.HARD_CRASH
-        wrapper.thread?.name?.let { event.setTag(TAG_THREAD, it) }
+        wrapper.thread.name?.let { event.setTag(TAG_THREAD, it) }
         event.markCrashKind(kind)
         // Keep reports of different severity from merging
         event.fingerprints = listOf(DEFAULT_FINGERPRINT, kind.tag)
@@ -358,14 +363,18 @@ object VexminePlusSentry {
             is EOFException,
             is FileSystemException,
             -> true
+
             is ClientRequestException -> cause.response.status == HttpStatusCode.Unauthorized
+
             // truncated HTTP body
             is IllegalStateException -> cause.message?.contains("Content-Length", ignoreCase = true) == true
+
             is IOException -> cause.message?.let { m ->
                 m.contains("No space left", ignoreCase = true) ||
                     m.contains("not enough space", ignoreCase = true) ||
                     m.contains("Content-Length", ignoreCase = true)
             } == true
+
             else -> false
         }
     }
@@ -397,12 +406,12 @@ object VexminePlusSentry {
         (message?.contains("Terminal message received in bundle", ignoreCase = true) == true &&
             cause.stackTrace.any {
                 it.className == "net.minecraft.network.PacketBundlePacker" || // mojmap
-                    it.className == "net.minecraft.class_8035"                  // intermediary
+                    it.className == "net.minecraft.class_8035" // intermediary
             }) ||
             (message?.contains("Failed to decode packet", ignoreCase = true) == true &&
                 cause.stackTrace.any {
                     it.className == "net.minecraft.network.PacketDecoder" || // mojmap
-                        it.className == "net.minecraft.class_2543"             // intermediary
+                        it.className == "net.minecraft.class_2543" // intermediary
                 })
     }
 
@@ -430,7 +439,7 @@ object VexminePlusSentry {
 
     private val DEBUG_CRASH_CLASSES = setOf(
         "net.minecraft.client.KeyboardHandler", // mojmap
-        "net.minecraft.class_309",             // intermediary
+        "net.minecraft.class_309", // intermediary
     )
 
     private const val CRASHPATCH_CRASH = "Crash requested by CrashPatch"
@@ -495,7 +504,7 @@ object VexminePlusSentry {
         description: String,
         alsoInSdk: Map<Thread, Array<StackTraceElement>> = emptyMap(),
     ) {
-        if (!PrivacyConsent.allowsOnlineServices()) return
+        if (!PrivacyConsent.allowsCrashReports()) return
         initialize()
         val hub = activeHub() ?: return
 
@@ -544,9 +553,9 @@ object VexminePlusSentry {
     }.getOrDefault(false)
 
     private fun report(title: String?, throwable: Throwable, crashed: Thread) {
-        if (!PrivacyConsent.allowsOnlineServices()) return
+        if (!PrivacyConsent.allowsCrashReports()) return
         initialize()
-        val hub = activeHub() ?: return
+        if (activeHub() == null) return
 
         val description = if (title.isNullOrBlank()) throwable.toString() else "$title: $throwable"
         if (isIgnoredCrashReport(description) || isNeverReported(throwable)) {
@@ -584,7 +593,7 @@ object VexminePlusSentry {
         val root = runCatching { mostInformativeCause(throwable) }.getOrNull() ?: throwable
         send(throwable, rated, description, thread) { event ->
             event.setTag("mechanism", "crash_report")
-            runCatching {
+            val _ = runCatching {
                 if (root !== throwable) {
                     // Keeps entrypoint failures distinguishable from mixin failures
                     event.setTag("wrapped_by", throwable.javaClass.simpleName)

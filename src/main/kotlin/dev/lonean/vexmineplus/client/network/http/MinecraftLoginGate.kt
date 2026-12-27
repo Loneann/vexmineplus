@@ -3,8 +3,8 @@ package dev.lonean.vexmineplus.client.network.http
 //? if > 1.8.9 {
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationConnectionEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientLoginConnectionEvents
-import dev.lonean.vexmineplus.mixin.client.access.ClientCommonPacketListenerAccessor
-import dev.lonean.vexmineplus.mixin.client.access.ClientHandshakePacketListenerAccessor
+import net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl
+import net.minecraft.client.multiplayer.ClientHandshakePacketListenerImpl
 //?}
 import org.apache.logging.log4j.LogManager
 import java.util.IdentityHashMap
@@ -48,10 +48,10 @@ object MinecraftLoginGate {
     //? if > 1.8.9 {
     fun register() {
         ClientConfigurationConnectionEvents.INIT.register { handler, _ ->
-            loginSettled((handler as ClientCommonPacketListenerAccessor).`vexmineplus$getConnection`())
+            loginSettled(handler.connection)
         }
         ClientLoginConnectionEvents.DISCONNECT.register { handler, _ ->
-            loginSettled((handler as ClientHandshakePacketListenerAccessor).`vexmineplus$getConnection`())
+            loginSettled(handler.connection)
         }
     }
     //?} else {

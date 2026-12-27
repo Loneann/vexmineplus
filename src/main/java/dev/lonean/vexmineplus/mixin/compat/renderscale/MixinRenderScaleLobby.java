@@ -14,11 +14,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = "dev.zelo.renderscale.RenderScale", remap = false)
 public abstract class MixinRenderScaleLobby {
-    @Unique private boolean vexmineplus$lobbyNative;
-    @Unique private boolean vexmineplus$targetReady;
-    @Unique private boolean vexmineplus$skippedScale;
+    @Unique
+    private boolean vexmineplus$lobbyNative;
+    @Unique
+    private boolean vexmineplus$targetReady;
+    @Unique
+    private boolean vexmineplus$skippedScale;
 
-    @Shadow public abstract void resizeRenderTarget();
+    @Shadow
+    public abstract void resizeRenderTarget();
 
     @Inject(method = "getRenderScaleFactor", at = @At("HEAD"), cancellable = true, require = 0)
     private void vexmineplus$nativeLobby(CallbackInfoReturnable<Double> cir) {

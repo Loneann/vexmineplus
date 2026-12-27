@@ -30,8 +30,6 @@ import java.lang.invoke.MethodType
 import java.nio.ByteBuffer
 import java.util.concurrent.ConcurrentHashMap
 
-//? if >= 1.21.8
-import dev.lonean.vexmineplus.mixin.client.access.LightingInvoker
 //? if < 1.21.10
 /*import dev.lonean.vexmineplus.client.lobby.LobbyPipelines*/
 //? if < 26.2 && > 1.8.9
@@ -44,7 +42,7 @@ import com.mojang.renderpearl.api.textures.GpuTextureView
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher
 import java.util.OptionalDouble
 //? if >= 26.4
-//import net.minecraft.client.renderer.RenderPassLayouts
+import net.minecraft.client.renderer.RenderPassLayouts
 //?}
 
 //? if >= 26.2 {
@@ -130,7 +128,6 @@ import com.mojang.blaze3d.textures.GpuTexture
 //? if < 1.21.8 {
 /*import net.minecraft.world.entity.HumanoidArm
 import dev.lonean.vexmineplus.client.pets.PetPreview
-import dev.lonean.vexmineplus.mixin.client.access.MinecraftAccessor
 *///?}
 
 //? if < 1.21.5 {
@@ -175,8 +172,6 @@ import net.minecraft.world.scores.Scoreboard
 import dev.lonean.vexmineplus.client.cosmetics.access.PlayerEmotesAccess
 import dev.lonean.vexmineplus.client.emotes.playback.EmoteController
 import dev.lonean.vexmineplus.client.lobby.LobbyScene
-import dev.lonean.vexmineplus.mixin.client.access.CameraAccessor
-import dev.lonean.vexmineplus.mixin.client.access.ClientPacketListenerAccessor
 import sun.misc.Unsafe
 import java.lang.reflect.Modifier
 import java.util.stream.Stream
@@ -235,9 +230,12 @@ object PlayerPreviewRenderer {
     }
 
     private fun previewSkin(source: PlayerPreviewSource): PreviewSkin? =
-        (source as? PlayerPreviewSource.Override)?.skin ?: LocalSkinOverride.forPlayer(ClientPlatform.localPlayerUuid())
+        (source as? PlayerPreviewSource.Override)?.skin
+            ?: ClientPlatform.displaySkin(ClientPlatform.localPlayerUuid())
+            ?: LocalSkinOverride.forPlayer(ClientPlatform.localPlayerUuid())
 
     private val latestByKey = ConcurrentHashMap<Any, ImageBitmap>()
+
     // readbacks land frames after capture, so only keys an on-screen preview still retains get cached
     private val retainCounts = ConcurrentHashMap<Any, Int>()
 
@@ -383,6 +381,8 @@ object PlayerPreviewRenderer {
     private var target: TextureTarget? = null
     private var poseTiltDeg = 0f
     private var poseLights: PreviewLights? = null
+    private var poseBottomFade = 0f
+
     //? if >= 26.3 {
     private var passColorView: GpuTextureView? = null
     private var passDepthView: GpuTextureView? = null
@@ -392,7 +392,7 @@ object PlayerPreviewRenderer {
         mc.gameRenderer.featureRenderDispatcher().prepareFrame(storage).use { frame ->
             RenderSystem.getDevice().createCommandEncoder().createRenderPass(
                 //~ if >= 26.4 '},' -> '}, RenderPassLayouts.COLOR_DEPTH,'
-                { "vexmineplus_preview" },
+                { "vexmineplus_preview" }, RenderPassLayouts.COLOR_DEPTH,
                 colorView,
                 Optional.empty(),
                 passDepthView,
@@ -403,17 +403,20 @@ object PlayerPreviewRenderer {
             }
         }
     }
+
     //?}
     private var dummy: AbstractClientPlayer? = null
     private var dummyProfileId: UUID? = null
 
     @JvmStatic
     fun isPreviewEntity(entity: Any?): Boolean = entity != null && entity === dummy
+
     //? if < 26.1 {
     /*private val projection by lazy { CachedOrthoProjectionMatrixBuffer("vexmineplus_preview", -1000f, 1000f, true) }
     *///?}
     //? if >= 26.1 {
     private val projection by lazy { ProjectionMatrixBuffer("vexmineplus_preview") }
+
     //?}
     //? if >= 26.1 && < 26.2 {
     /*private fun orthoMatrix(w: Int, h: Int): Matrix4f =
@@ -448,10 +451,11 @@ object PlayerPreviewRenderer {
         readback(colorTex, w, h, key)
     }
 
-    fun renderInto(fbo: RenderTarget, source: PlayerPreviewSource, yawDeg: Float, pitchDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, cameraTiltDeg: Float = 0f, lights: PreviewLights? = null): Boolean {
+    fun renderInto(fbo: RenderTarget, source: PlayerPreviewSource, yawDeg: Float, pitchDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, cameraTiltDeg: Float = 0f, lights: PreviewLights? = null, bottomFade: Float = 0f): Boolean {
         val mc = Minecraft.getInstance()
         poseTiltDeg = cameraTiltDeg
         poseLights = lights
+        poseBottomFade = bottomFade
         val colorTex = fbo.colorTexture ?: return false
         val depthTex = fbo.depthTexture ?: return false
         val colorView = fbo.colorTextureView ?: return false
@@ -486,11 +490,11 @@ object PlayerPreviewRenderer {
         RenderSystem.outputDepthTextureOverride = depthView
         *///?}
         //? if >= 26.1 && < 26.4 {
-        val scissor = RenderSystem.getScissorStateForRenderTypeDraws()
+        /*val scissor = RenderSystem.getScissorStateForRenderTypeDraws()
         val hadScissor = scissor.enabled()
         val scX = scissor.x(); val scY = scissor.y(); val scW = scissor.width(); val scH = scissor.height()
         RenderSystem.disableScissorForRenderTypeDraws()
-        //?} elif < 26.1 {
+        *///?} elif < 26.1 {
         /*RenderSystem.disableScissorForRenderTypeDraws()
         *///?}
         //? if >= 26.2 {
@@ -531,16 +535,16 @@ object PlayerPreviewRenderer {
             savedLights?.let { RenderSystem.setShaderLights(it) }
             savedFog?.let { RenderSystem.setShaderFog(it) }
             //? if >= 26.1 && < 26.4 {
-            if (hadScissor) RenderSystem.enableScissorForRenderTypeDraws(scX, scY, scW, scH)
-            //?}
+            /*if (hadScissor) RenderSystem.enableScissorForRenderTypeDraws(scX, scY, scW, scH)
+            *///?}
         }
     }
 
     private fun previewPose(w: Int, h: Int, modelScale: Float, verticalAnchor: Float, bbH: Float, source: PlayerPreviewSource): PoseStack {
         val pet = previewPet(source)
-        val scale = h * modelScale * PetPreview.pairFit(pet, w / (h * modelScale))
+        val scale = PetPreview.pairScale(pet, w, h, modelScale, verticalAnchor, bbH, poseBottomFade)
         val pose = PoseStack()
-        pose.translate(w / 2f, h * verticalAnchor, PREVIEW_DEPTH)
+        pose.translate(w / 2f, PetPreview.pairCentre(h, modelScale, verticalAnchor, bbH, poseBottomFade, scale), PREVIEW_DEPTH)
         pose.scale(scale, scale, -scale)
         pose.translate(0f, bbH / 2f, 0f)
         if (poseTiltDeg != 0f) pose.rotateBy(Quaternionf().rotateX(Math.toRadians(poseTiltDeg.toDouble()).toFloat()))
@@ -554,10 +558,10 @@ object PlayerPreviewRenderer {
         if (lights != null) {
             //? if >= 26.2 {
             val lighting = mc.gameRenderer.lighting()
-            (lighting as LightingInvoker).`vexmineplus$updateBuffer`(Lighting.Entry.LEVEL, lights.key, lights.fill)
+            lighting.updateBuffer(Lighting.Entry.LEVEL, lights.key, lights.fill)
             //?} else {
             /*val lighting = mc.gameRenderer.lighting
-            (lighting as LightingInvoker).`vexmineplus$updateBuffer`(Lighting.Entry.LEVEL, Vector3f(lights.key), Vector3f(lights.fill))
+            lighting.updateBuffer(Lighting.Entry.LEVEL, Vector3f(lights.key), Vector3f(lights.fill))
             *///?}
             lighting.setupFor(Lighting.Entry.LEVEL)
             return
@@ -697,6 +701,7 @@ object PlayerPreviewRenderer {
 
     private fun previewPet(source: PlayerPreviewSource): PetAsset? = when (source) {
         is PlayerPreviewSource.Override -> source.pet
+
         PlayerPreviewSource.LocalLive ->
             CosmeticCatalog.localEquipped().equipped[BodySlot.Pet]
                 ?.let { PetAssets.get(it) }
@@ -774,6 +779,7 @@ object PlayerPreviewRenderer {
     private fun bindEquipment(player: AbstractClientPlayer, source: PlayerPreviewSource) {
         val equipment = when (source) {
             is PlayerPreviewSource.Override -> source.equipment
+
             PlayerPreviewSource.LocalLive ->
                 (Minecraft.getInstance().player as? PlayerCosmeticsAccess)?.`vexmineplus$cosmeticEquipment`()
         } ?: return
@@ -791,10 +797,10 @@ object PlayerPreviewRenderer {
         val offset = 0L
         val buffer = device.createBuffer({ "vexmineplus_preview_readback" }, GpuBuffer.USAGE_MAP_READ or GpuBuffer.USAGE_COPY_DST, size)
         //? if >= 26.4 {
-        /*device.createCommandEncoder().copyTextureToBuffer(colorTex, buffer, offset, 0)
+        device.createCommandEncoder().copyTextureToBuffer(colorTex, buffer, offset, 0)
         RenderSystem.queueFencedTask {
-        *///?} else
-        device.createCommandEncoder().copyTextureToBuffer(colorTex, buffer, offset, Runnable {
+        //?} else
+        //device.createCommandEncoder().copyTextureToBuffer(colorTex, buffer, offset, Runnable {
             runCatching {
                 //? if >= 26.2 {
                 val mapped = buffer.map(true, false)
@@ -809,9 +815,9 @@ object PlayerPreviewRenderer {
             }.onFailure { LOG.error("[preview] readback failed", it) }
             buffer.close()
         //? if >= 26.4 {
-        /*}
-        *///?} else
-        }, 0)
+        }
+        //?} else
+        //}, 0)
     }
     //?}
 
@@ -823,6 +829,7 @@ object PlayerPreviewRenderer {
         is PlayerPreviewSource.Override -> capeOverride(source)?.let {
             if (source.rawCape) CapeResolver.build(skin, CapeLook.Texture(it, raw = true), null) else withCape(skin, it)
         } ?: withoutCape(skin)
+
         PlayerPreviewSource.LocalLive -> CapeResolver.localPreviewSkin(skin)
     }
 
@@ -956,7 +963,7 @@ object PlayerPreviewRenderer {
         fun camera(): Camera {
             cachedCamera?.let { return it }
             val cam = UNSAFE.allocateInstance(Camera::class.java) as Camera
-            (cam as CameraAccessor).`vexmineplus$setPosition`(Vec3(0.0, 1.0E9, 0.0))
+            cam.position = Vec3(0.0, 1.0E9, 0.0)
             cachedCamera = cam
             return cam
         }
@@ -989,6 +996,7 @@ object PlayerPreviewRenderer {
             for (field in DamageTypes::class.java.declaredFields) {
                 if (!Modifier.isStatic(field.modifiers)) continue
                 if (!ResourceKey::class.java.isAssignableFrom(field.type)) continue
+                // the loop only reaches DamageTypes' ResourceKey<DamageType> constants
                 @Suppress("UNCHECKED_CAST")
                 val key = field.get(null) as ResourceKey<DamageType>
                 Registry.register(registry, key, DamageType(key.location().path, DamageScaling.NEVER, 0f))
@@ -1018,8 +1026,8 @@ object PlayerPreviewRenderer {
 
         private fun stubConnection(registries: RegistryAccess.Frozen): ClientPacketListener {
             val stub = UNSAFE.allocateInstance(ClientPacketListener::class.java) as ClientPacketListener
-            (stub as ClientPacketListenerAccessor).`vexmineplus$setRegistryAccess`(registries)
-            (stub as ClientPacketListenerAccessor).`vexmineplus$setScoreboard`(Scoreboard())
+            stub.registryAccess = registries
+            stub.scoreboard = Scoreboard()
             return stub
         }
     }
@@ -1030,6 +1038,7 @@ object PlayerPreviewRenderer {
     ) : RegistryAccess.Frozen {
         override fun <E> registry(key: ResourceKey<out Registry<out E>>): Optional<Registry<E>> {
             overrides[key]?.let {
+                // the override was registered under this registry's own key
                 @Suppress("UNCHECKED_CAST")
                 return Optional.of(it as Registry<E>)
             }
@@ -1077,7 +1086,7 @@ object PlayerPreviewRenderer {
                 equipment.equip(attached)
             } else if (legacyLoadAttempted.add(id)) {
                 VexminePlusClient.SCOPE.launch {
-                    runCatching { CosmeticAssetCache.ensureCosmeticLoaded(id) }
+                    val _ = runCatching { CosmeticAssetCache.ensureCosmeticLoaded(id) }
                 }
             }
         }
@@ -1086,7 +1095,7 @@ object PlayerPreviewRenderer {
         return equipment
     }
 
-    fun renderInto(fbo: RenderTarget, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, cameraTiltDeg: Float = 0f, lights: PreviewLights? = null): Boolean {
+    fun renderInto(fbo: RenderTarget, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, cameraTiltDeg: Float = 0f, lights: PreviewLights? = null, bottomFade: Float = 0f): Boolean {
         val mc = Minecraft.getInstance()
 
         // 1.21.1 has no render states: it must render a real entity, which needs a client
@@ -1120,9 +1129,9 @@ object PlayerPreviewRenderer {
 
         val bbH = 1.8f
         val pet = PetPreview.equipped(source)
-        val scale = h * modelScale * PetPreview.pairFit(pet, w / (h * modelScale))
+        val scale = PetPreview.pairScale(pet, w, h, modelScale, verticalAnchor, bbH, bottomFade)
         val pose = PoseStack()
-        pose.translate(w / 2f, h * verticalAnchor, PREVIEW_DEPTH)
+        pose.translate(w / 2f, PetPreview.pairCentre(h, modelScale, verticalAnchor, bbH, bottomFade, scale), PREVIEW_DEPTH)
         pose.scale(scale, scale, -scale)
         pose.translate(0f, bbH / 2f, 0f)
         if (cameraTiltDeg != 0f) pose.rotateBy(Quaternionf().rotateX(Math.toRadians(cameraTiltDeg.toDouble()).toFloat()))
@@ -1139,8 +1148,7 @@ object PlayerPreviewRenderer {
             LobbyPipelines.previewing = true
             dispatcher.setRenderShadow(false)
             val bufferSource = mc.renderBuffers().bufferSource()
-            (mc as MinecraftAccessor)
-                .`vexmineplus$setMainRenderTarget`(fbo)
+            mc.mainRenderTarget = fbo
             // Always swap in the far-away stand-in camera (not only off-world): in a live
             dispatcher.camera = PreviewWorld.camera()
             dispatcher.overrideCameraOrientation(Quaternionf().rotateY(Math.PI.toFloat()))
@@ -1150,8 +1158,7 @@ object PlayerPreviewRenderer {
             bufferSource.endBatch()
         } finally {
             LobbyPipelines.previewing = false
-            (mc as MinecraftAccessor)
-                .`vexmineplus$setMainRenderTarget`(realMainTarget)
+            mc.mainRenderTarget = realMainTarget
             dispatcher.setRenderShadow(true)
             dispatcher.camera = prevCamera
             if (standInSwapped) mc.player = null
@@ -1203,10 +1210,10 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.render.model.Model
 import net.minecraft.client.render.model.PlayerModelPart
 import net.minecraft.client.render.model.entity.PlayerModel
-import net.minecraft.client.render.pipeline.RenderTarget
+import com.mojang.blaze3d.pipeline.RenderTarget
 import net.minecraft.client.render.platform.GLX
-import net.minecraft.client.render.platform.GlStateManager
-import net.minecraft.client.render.platform.Lighting
+import com.mojang.blaze3d.platform.GlStateManager
+import com.mojang.blaze3d.platform.Lighting
 import net.minecraft.client.resource.skin.DefaultSkinUtils
 import net.minecraft.resources.Identifier
 import org.polyfrost.compose.render.PolyBitmap
@@ -1306,7 +1313,7 @@ object PlayerPreviewRenderer {
         val t = target
         target = null
         latestByKey.clear()
-        if (t != null) ClientPlatform.runOnMain { runCatching { t.destroyBuffers() } }
+        if (t != null) ClientPlatform.runOnMain { val _ = runCatching { t.destroyBuffers() } }
     }
 
     internal fun smooth(t: Float): Float = Easing.smootherstep(t)
@@ -1330,7 +1337,7 @@ object PlayerPreviewRenderer {
         }
     }
 
-    fun renderInto(fbo: RenderTarget, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float): Boolean {
+    fun renderInto(fbo: RenderTarget, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, bottomFade: Float = 0f): Boolean {
         if (!GLX.useFbo()) return false
         val mc = Minecraft.getInstance()
         var drawn = false
@@ -1340,7 +1347,7 @@ object PlayerPreviewRenderer {
             fbo.clear()
             fbo.bindWrite(true)
             withOrtho(w, h) {
-                runCatching { drawPlayer(mc, source, yawDeg, w, h, modelScale, verticalAnchor) }
+                runCatching { drawPlayer(mc, source, yawDeg, w, h, modelScale, verticalAnchor, bottomFade) }
                     .onSuccess { drawn = true }
                     .onFailure { LOG.error("[preview] player draw failed", it) }
             }
@@ -1383,12 +1390,12 @@ object PlayerPreviewRenderer {
         GL11.glDisable(GL11.GL_STENCIL_TEST)
     }
 
-    private fun drawPlayer(mc: Minecraft, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float) {
+    private fun drawPlayer(mc: Minecraft, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, bottomFade: Float = 0f) {
         val (skin, slim) = previewSkin(source)?.let { it.texture to it.slim } ?: localSkin(mc)
         val emote = PreviewEmotes.controllerFor(source)
         val model = (if (emote.isActive) emoteModels else models).getOrPut(slim) { PlayerModel(0f, slim) }
         val pet = previewPet(source)
-        val scale = h * modelScale * PetPreview.pairFit(pet, w / (h * modelScale))
+        val scale = PetPreview.pairScale(pet, w, h, modelScale, verticalAnchor, PLAYER_BB_HEIGHT, bottomFade)
 
         GlStateManager.activeTexture(GLX.GL_TEXTURE1)
         GlStateManager.disableTexture()
@@ -1403,7 +1410,7 @@ object PlayerPreviewRenderer {
         GlStateManager.color4f(1f, 1f, 1f, 1f)
 
         GlStateManager.pushMatrix()
-        GlStateManager.translatef(w / 2f, h * verticalAnchor + scale * PLAYER_BB_HEIGHT / 2f, 50f)
+        GlStateManager.translatef(w / 2f, PetPreview.pairCentre(h, modelScale, verticalAnchor, PLAYER_BB_HEIGHT, bottomFade, scale) + scale * PLAYER_BB_HEIGHT / 2f, 50f)
         GlStateManager.scalef(-scale, scale, scale)
         GlStateManager.translatef(PetPreview.pairShift(pet), 0f, 0f)
         GlStateManager.pushMatrix()
@@ -1459,7 +1466,7 @@ object PlayerPreviewRenderer {
         val equipment = equipmentFor(source)
         if (equipment.equipped().isNotEmpty() || BonusEffects.active(null, true)) {
             val renderContext = PlayerRenderContext(
-                ageInTicks = mc.player?.ticks?.toFloat() ?: 0f,
+                ageInTicks = mc.player?.tickCount?.toFloat() ?: 0f,
                 walkAnimationSpeed = 0f,
                 isCrouching = false,
                 isOnGround = false,
@@ -1490,7 +1497,7 @@ object PlayerPreviewRenderer {
     }
 
     private fun pose(model: PlayerModel, emote: EmoteController) {
-        val access = model as PlayerModelRootAccess
+        val access: PlayerModelRootAccess = model
         access.`vexmineplus$resetPose`()
         emote.applyToModel(
             model,
@@ -1567,7 +1574,9 @@ object PlayerPreviewRenderer {
         if (source == PlayerPreviewSource.LocalLive) mc.options.getPlayerModelParts() else null
 
     private fun previewSkin(source: PlayerPreviewSource): PreviewSkin? =
-        (source as? PlayerPreviewSource.Override)?.skin ?: LocalSkinOverride.forPlayer(ClientPlatform.localPlayerUuid())
+        (source as? PlayerPreviewSource.Override)?.skin
+            ?: ClientPlatform.displaySkin(ClientPlatform.localPlayerUuid())
+            ?: LocalSkinOverride.forPlayer(ClientPlatform.localPlayerUuid())
 
     private fun particleColor(source: PlayerPreviewSource): Int? {
         val tint = (source as? PlayerPreviewSource.Override)?.tint

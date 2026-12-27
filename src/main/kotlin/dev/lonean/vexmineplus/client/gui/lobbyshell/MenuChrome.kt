@@ -27,6 +27,7 @@ import org.polyfrost.design.ui.theme.PolyTheme
 import dev.lonean.vexmineplus.client.VexminePlusMainMenuConfig
 import dev.lonean.vexmineplus.client.gui.ModIntegrationButton
 import dev.lonean.vexmineplus.client.gui.ModIntegrationButtons
+import dev.lonean.vexmineplus.client.gui.MenuIntegrations
 import dev.lonean.vexmineplus.client.gui.Outfit
 import dev.lonean.vexmineplus.client.lobby.StartupOverlay
 import org.polyfrost.design.ui.components.Text
@@ -82,3 +83,7 @@ internal fun rememberModMenu(): Pair<ModIntegrationButton, ImageBitmap?>? {
     val logo = remember(button) { button?.let { decodeModLogo(it.logo) } }
     return button?.let { it to logo }
 }
+
+@Composable
+internal fun rememberMenuIntegrations(): List<ModIntegrationButton> =
+    if (VexminePlusMainMenuConfig.hideMainMenuModButtons) emptyList() else remember { MenuIntegrations.buttons() }

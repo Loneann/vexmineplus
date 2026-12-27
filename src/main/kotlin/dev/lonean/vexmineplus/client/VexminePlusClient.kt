@@ -21,6 +21,7 @@ import dev.lonean.vexmineplus.libs.ktor.serialization.kotlinx.json.json
 import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
 import dev.lonean.vexmineplus.VexminePlusConstants
+import dev.lonean.vexmineplus.client.cosmetics.CapeResolver
 import dev.lonean.vexmineplus.client.cosmetics.CosmeticAssetCache
 import dev.lonean.vexmineplus.client.cosmetics.CosmeticCatalog
 import dev.lonean.vexmineplus.client.cosmetics.CosmeticLoadProgress
@@ -44,6 +45,8 @@ import dev.lonean.vexmineplus.client.features.ModpackDiff
 import dev.lonean.vexmineplus.client.features.OnboardingFeatures
 import dev.lonean.vexmineplus.client.gui.PauseMenuPanel
 import dev.lonean.vexmineplus.client.gui.VanillaMenuButton
+import dev.lonean.vexmineplus.client.gui.WheelOverlay
+import dev.lonean.vexmineplus.client.ping.PingReplay
 import dev.lonean.vexmineplus.client.gui.pausescreen.PauseMediaHold
 import dev.lonean.vexmineplus.client.gui.preview.PlayerPreviewRenderer
 import dev.lonean.vexmineplus.client.host.HostWorldManager
@@ -63,7 +66,6 @@ import dev.lonean.vexmineplus.client.privacy.RichTextPrivacy
 import dev.lonean.vexmineplus.client.social.DiscordLink
 import dev.lonean.vexmineplus.client.social.FriendsRepository
 import dev.lonean.vexmineplus.client.social.GroupsRepository
-import dev.lonean.vexmineplus.client.serverapi.VexmineClientServerApi
 import dev.lonean.vexmineplus.client.social.SessionsRepository
 import dev.lonean.vexmineplus.client.party.Parties
 import dev.lonean.vexmineplus.client.party.PartyRepository
@@ -72,6 +74,7 @@ import dev.lonean.vexmineplus.client.status.StatusPage
 import dev.lonean.vexmineplus.client.utils.ClientPlatform
 import dev.lonean.vexmineplus.client.utils.runSuspendCatching
 import dev.lonean.vexmineplus.privacy.PrivacyConsent
+import dev.lonean.vexmineplus.server.ServerIntegration
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -87,9 +90,10 @@ import dev.lonean.vexmineplus.client.gui.screens.settings.ArgentumSettingsPages
 import dev.lonean.vexmineplus.client.gui.screens.settings.SodiumSettingsPages
 import dev.lonean.vexmineplus.client.gui.widgets.ShellWidgetRegistry
 import dev.lonean.vexmineplus.compat.GenderModCompat
+import dev.lonean.vexmineplus.compat.NewProfileDefaults
 
 //? if wwaypoints
-import dev.lonean.vexmineplus.compat.WWaypointsCompat
+//import dev.lonean.vexmineplus.compat.WWaypointsCompat
 //? if > 1.8.9
 import dev.lonean.vexmineplus.compat.WaveyCapesCompat
 
@@ -182,6 +186,7 @@ object VexminePlusClient {
         step("lobby config preload") { VexminePlusLobbyConfig.preload() }
         step("party config preload") { VexminePlusPartyConfig.preload() }
         step("config preload") { VexminePlusConfig.preload() }
+        step("server integration") { ServerIntegration.initialize() }
         step("socials keybind migration") { VexminePlusConfig.migrateSocialsKeybind() }
         step("window title") { VexmineClientWindowTitle.refresh() }
         step("main menu config preload") { VexminePlusMainMenuConfig.preload() }
@@ -190,7 +195,7 @@ object VexminePlusClient {
         step("cosmetics config preload") { VexminePlusCosmeticsConfig.preload() }
         step("pylon raw input") { PylonRawInput.initialize() }
         step("controller actions") { VexminePlusControllers.initialize() }
-        step("privacy enforcement") { PrivacyEnforcement.syncConfig() }
+        step("privacy enforcement") { PrivacyEnforcement.initialize() }
         step("legal documents") {
             if (PrivacyConsent.state() == PrivacyConsent.State.ACCEPTED && !PrivacyConsent.managedByLauncher) {
                 SCOPE.launch(Dispatchers.IO) { LegalDocuments.load() }
@@ -198,6 +203,7 @@ object VexminePlusClient {
         }
         step("rich text privacy") { RichTextPrivacy.warmUp() }
         step("default settings") { DefaultSettings.initialize() }
+        step("new profile defaults") { NewProfileDefaults.initialize() }
         step("pixel icons") { registerVexminePlusPixelIcons() }
         step("oneconfig ui") { VexminePlusOneConfigIntegration.register() }
         step("sodium settings") { SodiumSettingsPages.register() }
@@ -206,6 +212,7 @@ object VexminePlusClient {
         step("widgets") { ShellWidgetRegistry.registerBuiltIns() }
         step("default mod order") { DefaultModOrder.initialize() }
         step("advanced mod cards") { AdvancedModCards.initialize() }
+        step("mod order refresh") { DefaultModOrder.refresh() }
         step("generic mod names") { GenericModNames.initialize() }
         step("onboarding") { OnboardingFeatures.initialize() }
         //? if < 1.21.4 && > 1.8.9
@@ -221,11 +228,10 @@ object VexminePlusClient {
         step("session refresh") { SessionRefresh.register() }
         step("featured servers") { FeaturedServers.warmUp() }
         step("status page") { StatusPage.start() }
-        step("vexmineclient server api") { VexmineClientServerApi.initialize() }
         step("moments") { Moments.initialize() }
         step("gender mod compat") { GenderModCompat.initialize() }
         //? if wwaypoints
-        step("wwaypoints compat") { WWaypointsCompat.initialize() }
+        //step("wwaypoints compat") { WWaypointsCompat.initialize() }
         //? if > 1.8.9
         step("wavey capes compat") { WaveyCapesCompat.register() }
 
@@ -238,6 +244,9 @@ object VexminePlusClient {
         step("early init SessionsRepository") { SessionsRepository.earlyInitialize() }
         step("early init P2PSessionManager") { P2PSessionManager.earlyInitialize() }
         step("parties") { Parties.initialize() }
+        step("wheel replay") { WheelOverlay.registerReplay() }
+        step("ping replay") { PingReplay.register() }
+        step("cape refresh") { CapeResolver.register() }
 
         //? if >= 1.21.1 || = 1.8.9
         step("pets") { PetManager.register() }
@@ -288,15 +297,15 @@ object VexminePlusClient {
         SCOPE.launch {
             runSuspendCatching { PolyAuthorization.reset() }
 
-            runCatching {
+            val _ = runCatching {
                 CosmeticCatalog.reset()
                 CosmeticAssetCache.reset()
             }
-            runCatching { DiscoveredBonuses.syncAccount() }
+            val _ = runCatching { DiscoveredBonuses.syncAccount() }
 
-            runCatching { PolyConnection.reconnect() }
-            runCatching { P2PSessionManager.reconnect() }
-            runCatching { FeaturedServers.refresh(force = true) }
+            val _ = runCatching { PolyConnection.reconnect() }
+            val _ = runCatching { P2PSessionManager.reconnect() }
+            val _ = runCatching { FeaturedServers.refresh(force = true) }
 
             refreshCosmeticsInternal()
         }

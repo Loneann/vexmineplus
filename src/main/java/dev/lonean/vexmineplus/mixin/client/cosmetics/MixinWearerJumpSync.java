@@ -16,8 +16,8 @@ public class MixinWearerJumpSync {
     private static final String VEXMINEPLUS_SAME_THREAD = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/network/PacketProcessor;)V";
 
     @Inject(
-        method = "handleEntityPositionSync",
-        at = @At(value = "INVOKE", target = VEXMINEPLUS_SAME_THREAD, shift = At.Shift.AFTER)
+            method = "handleEntityPositionSync",
+            at = @At(value = "INVOKE", target = VEXMINEPLUS_SAME_THREAD, shift = At.Shift.AFTER)
     )
     private void vexmineplus$positionSyncBreaksRings(ClientboundEntityPositionSyncPacket packet, CallbackInfo ci) {
         WearerJumps.entitySynced(packet);

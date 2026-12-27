@@ -27,7 +27,7 @@ public class MixinGameRendererShellScene {
     }
 }
 //?} elif = 1.8.9 {
-/*import net.minecraft.client.render.GameRenderer;
+/*import net.minecraft.client.renderer.GameRenderer;
 import dev.lonean.vexmineplus.client.gui.screens.connection.TerrainCard;
 import dev.lonean.vexmineplus.client.utils.ClientPlatform;
 import org.spongepowered.asm.mixin.Mixin;

@@ -1,6 +1,7 @@
 package dev.lonean.vexmineplus.mixin.compat.blur;
 
-import org.polyfrost.compose.minecraft.screen.ComposeScreen;
+//? if = 1.8.9 {
+/*import org.polyfrost.compose.minecraft.screen.ComposeScreen;
 import dev.lonean.vexmineplus.client.lobby.LobbyScene;
 import dev.lonean.vexmineplus.client.utils.ClientPlatform;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,3 +18,4 @@ public class MixinBlurRenderer {
         if (LobbyScene.showing() || ClientPlatform.INSTANCE.currentScreen() instanceof ComposeScreen) cir.setReturnValue(false);
     }
 }
+*///?}

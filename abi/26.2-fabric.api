@@ -1,0 +1,155 @@
+public final class dev/lonean/vexmineplus/api/lobby/Avatar : java/lang/Record {
+	public static final field $stable I
+	public fun <init> (Ljava/util/UUID;Ljava/lang/String;Ldev/lonean/vexmineplus/api/lobby/AvatarRole;)V
+	public final fun component1 ()Ljava/util/UUID;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/lonean/vexmineplus/api/lobby/AvatarRole;
+	public final fun copy (Ljava/util/UUID;Ljava/lang/String;Ldev/lonean/vexmineplus/api/lobby/AvatarRole;)Ldev/lonean/vexmineplus/api/lobby/Avatar;
+	public static synthetic fun copy$default (Ldev/lonean/vexmineplus/api/lobby/Avatar;Ljava/util/UUID;Ljava/lang/String;Ldev/lonean/vexmineplus/api/lobby/AvatarRole;ILjava/lang/Object;)Ldev/lonean/vexmineplus/api/lobby/Avatar;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun id ()Ljava/util/UUID;
+	public final fun name ()Ljava/lang/String;
+	public final fun role ()Ldev/lonean/vexmineplus/api/lobby/AvatarRole;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/lonean/vexmineplus/api/lobby/AvatarRole : java/lang/Enum {
+	public static final field BACKGROUND Ldev/lonean/vexmineplus/api/lobby/AvatarRole;
+	public static final field PARTY Ldev/lonean/vexmineplus/api/lobby/AvatarRole;
+	public static final field SELF Ldev/lonean/vexmineplus/api/lobby/AvatarRole;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/lonean/vexmineplus/api/lobby/AvatarRole;
+	public static fun values ()[Ldev/lonean/vexmineplus/api/lobby/AvatarRole;
+}
+
+public final class dev/lonean/vexmineplus/api/lobby/LobbyApi {
+	public static final field $stable I
+	public static final field API_VERSION I
+	public static final field INSTANCE Ldev/lonean/vexmineplus/api/lobby/LobbyApi;
+	public static final fun addListener (Ldev/lonean/vexmineplus/api/lobby/LobbyListener;)V
+	public static final fun isAvailable ()Z
+	public static final fun isBuilding ()Z
+	public static final fun isLobbyLevel (Lnet/minecraft/world/level/Level;)Z
+	public static final fun isRendering ()Z
+	public static final fun isSceneAvailable (Ljava/lang/String;)Z
+	public static final fun phase ()Ldev/lonean/vexmineplus/api/lobby/LobbyPhase;
+	public static final fun removeListener (Ldev/lonean/vexmineplus/api/lobby/LobbyListener;)V
+	public static final fun start (Ljava/lang/String;Ldev/lonean/vexmineplus/api/lobby/LobbyInputs;Ldev/lonean/vexmineplus/api/lobby/LobbyMode;)Ljava/util/Optional;
+	public static final fun state ()Ljava/util/Optional;
+}
+
+public abstract interface class dev/lonean/vexmineplus/api/lobby/LobbyHandle {
+	public abstract fun bind ()Ljava/lang/AutoCloseable;
+	public abstract fun fov (F)Ljava/util/OptionalDouble;
+	public abstract fun level ()Lnet/minecraft/client/multiplayer/ClientLevel;
+	public abstract fun onBuilt (Ljava/lang/Runnable;)V
+	public abstract fun onEnded (Ljava/lang/Runnable;)V
+	public abstract fun phase ()Ldev/lonean/vexmineplus/api/lobby/LobbyPhase;
+	public abstract fun setVisible (Z)V
+	public abstract fun stop ()V
+}
+
+public abstract interface class dev/lonean/vexmineplus/api/lobby/LobbyInputs {
+	public abstract fun aspect ()F
+	public abstract fun clock ()J
+	public abstract fun elapsedSeconds ()D
+	public abstract fun mouseX ()F
+	public abstract fun mouseY ()F
+	public abstract fun others ()Ljava/util/List;
+	public abstract fun reveal ()Ljava/lang/String;
+}
+
+public abstract interface class dev/lonean/vexmineplus/api/lobby/LobbyListener {
+	public fun onSceneBuilt (Lnet/minecraft/client/multiplayer/ClientLevel;)V
+	public fun onSceneEnded ()V
+	public fun onSwapIn (Lnet/minecraft/client/multiplayer/ClientLevel;)V
+	public fun onSwapOut (Lnet/minecraft/client/multiplayer/ClientLevel;)V
+}
+
+public final class dev/lonean/vexmineplus/api/lobby/LobbyListener$DefaultImpls {
+	public static fun onSceneBuilt (Ldev/lonean/vexmineplus/api/lobby/LobbyListener;Lnet/minecraft/client/multiplayer/ClientLevel;)V
+	public static fun onSceneEnded (Ldev/lonean/vexmineplus/api/lobby/LobbyListener;)V
+	public static fun onSwapIn (Ldev/lonean/vexmineplus/api/lobby/LobbyListener;Lnet/minecraft/client/multiplayer/ClientLevel;)V
+	public static fun onSwapOut (Ldev/lonean/vexmineplus/api/lobby/LobbyListener;Lnet/minecraft/client/multiplayer/ClientLevel;)V
+}
+
+public final class dev/lonean/vexmineplus/api/lobby/LobbyMode : java/lang/Enum {
+	public static final field EMBEDDED Ldev/lonean/vexmineplus/api/lobby/LobbyMode;
+	public static final field STANDALONE Ldev/lonean/vexmineplus/api/lobby/LobbyMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/lonean/vexmineplus/api/lobby/LobbyMode;
+	public static fun values ()[Ldev/lonean/vexmineplus/api/lobby/LobbyMode;
+}
+
+public final class dev/lonean/vexmineplus/api/lobby/LobbyPhase : java/lang/Enum {
+	public static final field FAILED Ldev/lonean/vexmineplus/api/lobby/LobbyPhase;
+	public static final field IDLE Ldev/lonean/vexmineplus/api/lobby/LobbyPhase;
+	public static final field LOADING Ldev/lonean/vexmineplus/api/lobby/LobbyPhase;
+	public static final field READY Ldev/lonean/vexmineplus/api/lobby/LobbyPhase;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/lonean/vexmineplus/api/lobby/LobbyPhase;
+	public static fun values ()[Ldev/lonean/vexmineplus/api/lobby/LobbyPhase;
+}
+
+public final class dev/lonean/vexmineplus/api/lobby/LobbyState : java/lang/Record {
+	public static final field $stable I
+	public fun <init> (ILjava/lang/String;Ljava/lang/String;DJLdev/lonean/vexmineplus/api/lobby/Avatar;Ljava/util/List;)V
+	public final fun apiVersion ()I
+	public final fun clock ()J
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()D
+	public final fun component5 ()J
+	public final fun component6 ()Ldev/lonean/vexmineplus/api/lobby/Avatar;
+	public final fun component7 ()Ljava/util/List;
+	public final fun copy (ILjava/lang/String;Ljava/lang/String;DJLdev/lonean/vexmineplus/api/lobby/Avatar;Ljava/util/List;)Ldev/lonean/vexmineplus/api/lobby/LobbyState;
+	public static synthetic fun copy$default (Ldev/lonean/vexmineplus/api/lobby/LobbyState;ILjava/lang/String;Ljava/lang/String;DJLdev/lonean/vexmineplus/api/lobby/Avatar;Ljava/util/List;ILjava/lang/Object;)Ldev/lonean/vexmineplus/api/lobby/LobbyState;
+	public final fun elapsedSeconds ()D
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun others ()Ljava/util/List;
+	public final fun reveal ()Ljava/lang/String;
+	public final fun sceneId ()Ljava/lang/String;
+	public final fun self ()Ldev/lonean/vexmineplus/api/lobby/Avatar;
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/lonean/vexmineplus/api/pause/PauseWidget {
+	public abstract fun Bar (Ldev/lonean/vexmineplus/api/pause/PauseWidgetContext;Landroidx/compose/runtime/Composer;I)V
+	public fun Card (Ldev/lonean/vexmineplus/api/pause/PauseWidgetContext;Landroidx/compose/runtime/Composer;I)V
+	public fun Panel (Ldev/lonean/vexmineplus/api/pause/PauseWidgetContext;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun getIcon ()Ljava/lang/String;
+	public abstract fun getId ()Ljava/lang/String;
+	public fun getSupportsPanel ()Z
+	public abstract fun getTitle ()Ljava/lang/String;
+	public fun isAvailable ()Z
+}
+
+public final class dev/lonean/vexmineplus/api/pause/PauseWidget$DefaultImpls {
+	public static fun Card (Ldev/lonean/vexmineplus/api/pause/PauseWidget;Ldev/lonean/vexmineplus/api/pause/PauseWidgetContext;Landroidx/compose/runtime/Composer;I)V
+	public static fun Panel (Ldev/lonean/vexmineplus/api/pause/PauseWidget;Ldev/lonean/vexmineplus/api/pause/PauseWidgetContext;Landroidx/compose/runtime/Composer;I)V
+	public static fun getSupportsPanel (Ldev/lonean/vexmineplus/api/pause/PauseWidget;)Z
+	public static fun isAvailable (Ldev/lonean/vexmineplus/api/pause/PauseWidget;)Z
+}
+
+public abstract interface class dev/lonean/vexmineplus/api/pause/PauseWidgetContext {
+	public abstract fun closePauseScreen ()V
+	public abstract fun getPauseScreen ()Lnet/minecraft/client/gui/screens/Screen;
+	public abstract fun getReducedMotion ()Z
+	public abstract fun openScreen (Ljava/util/function/Function;)V
+}
+
+public final class dev/lonean/vexmineplus/api/pause/PauseWidgets {
+	public static final field $stable I
+	public static final field API_VERSION I
+	public static final field INSTANCE Ldev/lonean/vexmineplus/api/pause/PauseWidgets;
+	public static final fun all ()Ljava/util/List;
+	public static final fun get (Ljava/lang/String;)Ljava/util/Optional;
+	public static final fun isAdded (Ljava/lang/String;)Z
+	public static final fun isBuiltIn (Ljava/lang/String;)Z
+	public static final fun register (Ldev/lonean/vexmineplus/api/pause/PauseWidget;)Z
+	public static final fun unregister (Ljava/lang/String;)Z
+}
+

@@ -5,7 +5,7 @@ package dev.lonean.vexmineplus
  * `packages/vexmine_common/src/constants.rs`.
  *
  * TEMPORARY UPSTREAM: Lonean's data server is not up yet, so the featured servers,
- * bad-mod lists, terms version and modpack changelog still come from Polyfrost, exactly as
+ * bad-mod lists, mod order, terms version and modpack changelog still come from Polyfrost, exactly as
  * in VexmineClient. To switch one over, point it at the Lonean address in the comment next
  * to it.
  */

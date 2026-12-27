@@ -13,6 +13,7 @@ import dev.lonean.vexmineplus.client.cosmetics.access.PlayerEmotesAccess;
 import dev.lonean.vexmineplus.client.cosmetics.capes.CapeCache;
 import dev.lonean.vexmineplus.client.emotes.playback.EmoteController;
 import dev.lonean.vexmineplus.compat.LinkedModOutfits;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -36,10 +37,10 @@ public abstract class MixinAbstractClientPlayer implements PlayerEmotesAccess, P
     private PlayerInfo playerInfo;
 
     @Unique
-    private EmoteController vexmineplus$emoteController;
+    private @Nullable EmoteController vexmineplus$emoteController;
 
     @Unique
-    private CosmeticEquipment vexmineplus$cosmeticEquipment;
+    private @Nullable CosmeticEquipment vexmineplus$cosmeticEquipment;
 
     @Unique
     private final PlayerSkinCache vexmineplus$skinCache = new PlayerSkinCache();
@@ -85,22 +86,22 @@ public abstract class MixinAbstractClientPlayer implements PlayerEmotesAccess, P
         GameProfile profile = this.playerInfo.getProfile();
         //~ if >= 1.21.10 'getId' -> 'id'
         UUID player = profile.id();
-        return vexmineplus$skinCache.apply(player, profile, original);
+        return vexmineplus$skinCache.cape(player, profile, original);
     }
 }
 //?} else {
 /*import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.authlib.GameProfile;
-import net.minecraft.client.entity.living.player.ClientPlayerEntity;
-import net.minecraft.client.network.PlayerInfo;
-import net.minecraft.entity.living.player.PlayerEntity;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.World;
-import dev.lonean.vexmineplus.client.VexminePlusConfig;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
 import dev.lonean.vexmineplus.client.cosmetics.CapeResolver;
 import dev.lonean.vexmineplus.client.cosmetics.CosmeticEquipment;
 import dev.lonean.vexmineplus.client.cosmetics.LocalSkinOverride;
-import dev.lonean.vexmineplus.client.cosmetics.MojangSkinService;
 import dev.lonean.vexmineplus.client.cosmetics.access.PlayerCapeAccess;
 import dev.lonean.vexmineplus.client.cosmetics.access.PlayerCosmeticsAccess;
 import dev.lonean.vexmineplus.client.cosmetics.access.PlayerEmotesAccess;
@@ -109,32 +110,33 @@ import dev.lonean.vexmineplus.client.cosmetics.capes.CapeCache;
 import dev.lonean.vexmineplus.client.cosmetics.capes.CapeLook;
 import dev.lonean.vexmineplus.client.emotes.playback.EmoteController;
 import dev.lonean.vexmineplus.client.gui.preview.PreviewSkin;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.polyfrost.lint.annotations.AllowInjector;
 
-import java.util.UUID;
-
-@Mixin(value = ClientPlayerEntity.class, priority = 1500)
-public abstract class MixinAbstractClientPlayer extends PlayerEntity implements PlayerEmotesAccess, PlayerCosmeticsAccess, PlayerCapeAccess, VanillaCapeLookup {
+@Mixin(value = AbstractClientPlayer.class, priority = 1500)
+@AllowInjector.DuckInterface(reason = "VanillaCapeLookup is also built from lambdas, so it can't have a default body")
+public abstract class MixinAbstractClientPlayer extends Player implements PlayerEmotesAccess, PlayerCosmeticsAccess, PlayerCapeAccess, VanillaCapeLookup {
     @Unique
-    private EmoteController vexmineplus$emoteController;
+    private @Nullable EmoteController vexmineplus$emoteController;
 
     @Unique
-    private CosmeticEquipment vexmineplus$cosmeticEquipment;
+    private @Nullable CosmeticEquipment vexmineplus$cosmeticEquipment;
 
     @Unique
     private final CapeCache vexmineplus$capeCache = new CapeCache();
 
-    private MixinAbstractClientPlayer(World world, GameProfile profile) {
+    // javac needs it because the mixin extends Player, and Mixin never calls it
+    @SuppressWarnings("UnusedMethod")
+    private MixinAbstractClientPlayer(Level world, GameProfile profile) {
         super(world, profile);
     }
 
     @Shadow
-    protected abstract PlayerInfo getInfo();
+    protected abstract @Nullable PlayerInfo getInfo();
 
     @Override
     public EmoteController vexmineplus$emoteController() {
@@ -162,27 +164,22 @@ public abstract class MixinAbstractClientPlayer extends PlayerEntity implements 
     }
 
     @Override
-    public Object vexmineplus$vanillaCape() {
+    public @Nullable Object vexmineplus$vanillaCape() {
         PlayerInfo info = getInfo();
         return info == null ? null : info.getCapeTexture();
     }
 
-    @Override
-    public void tick() {
-        super.tick();
-        vexmineplus$emoteController().tick((ClientPlayerEntity) (Object) this);
-    }
-
-    @ModifyReturnValue(method = "getCapeTextureLocation", at = @At("RETURN"))
-    private Identifier vexmineplus$replaceCapeTexture(Identifier original) {
-        ClientPlayerEntity self = (ClientPlayerEntity) (Object) this;
+    @WrapMethod(method = "getCapeTextureLocation")
+    private @Nullable ResourceLocation vexmineplus$replaceCapeTexture(Operation<ResourceLocation> operation) {
+        ResourceLocation original = operation.call();
+        AbstractClientPlayer self = (AbstractClientPlayer) (Object) this;
         String namespace = original == null ? null : original.getNamespace();
         CapeLook look = vexmineplus$capeCache.resolve(self.getUuid(), self.getGameProfile().getName(), namespace, this);
         return CapeResolver.legacyCape(look, original, this);
     }
 
-    @ModifyReturnValue(method = "getSkinTextureLocation()Lnet/minecraft/resource/Identifier;", at = @At("RETURN"))
-    private Identifier vexmineplus$replaceSkinTexture(Identifier original) {
+    @ModifyReturnValue(method = "getSkinTextureLocation()Lnet/minecraft/resources/ResourceLocation;", at = @At("RETURN"))
+    private ResourceLocation vexmineplus$replaceSkinTexture(ResourceLocation original) {
         PreviewSkin skin = vexmineplus$localSkin();
         return skin != null ? skin.getTexture() : original;
     }
@@ -195,17 +192,9 @@ public abstract class MixinAbstractClientPlayer extends PlayerEntity implements 
     }
 
     @Unique
-    private PreviewSkin vexmineplus$localSkin() {
-        UUID playerId = ((ClientPlayerEntity) (Object) this).getUuid();
-        PreviewSkin skin = LocalSkinOverride.forPlayer(playerId);
-        if (skin == null) return null;
-        PlayerInfo info = getInfo();
-        return info == null || MojangSkinService.isStaleLocalSkin(playerId, info.getSkinTexture().toString()) ? skin : null;
-    }
-
-    @Inject(method = "getFovModifier", at = @At("HEAD"), cancellable = true)
-    private void vexmineplus$disableDynamicFov(CallbackInfoReturnable<Float> cir) {
-        if (!VexminePlusConfig.getDynamicFov()) cir.setReturnValue(1.0F);
+    private @Nullable PreviewSkin vexmineplus$localSkin() {
+        // MixinPlayerInfo handles players that are in the player list
+        return getInfo() == null ? LocalSkinOverride.forPlayer(((AbstractClientPlayer) (Object) this).getUuid()) : null;
     }
 }
 *///?}

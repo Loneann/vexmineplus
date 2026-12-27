@@ -7,23 +7,22 @@ import net.fabricmc.api.ClientModInitializer
 //?}
 
 //? if ornithe {
-/*import net.minecraft.client.options.KeyBinding
+/*import net.minecraft.client.KeyMapping
+import net.minecraft.client.Options
 import net.ornithemc.osl.keybinds.api.KeybindEvents
 import net.ornithemc.osl.keybinds.api.KeybindRegistry
 import org.lwjgl.input.Keyboard
 *///?}
 
-class VexminePlusEntrypoint
 //? if fabric || ornithe {
-    : ClientModInitializer
-//?}
-{
+class VexminePlusEntrypoint : ClientModInitializer {
+//?} else
+/*class VexminePlusEntrypoint {*/
 
     //? if fabric || ornithe {
     override
     //?}
-    fun onInitializeClient(
-    ) {
+    fun onInitializeClient() {
         VexminePlusClient.initialize()
 
         //? if ornithe {
@@ -38,15 +37,30 @@ class VexminePlusEntrypoint
 
     //? if ornithe {
     /*companion object {
-        lateinit var dropModifier: KeyBinding
-        lateinit var hideScreen: KeyBinding
-        lateinit var customDebug: KeyBinding
-        lateinit var clearShaders: KeyBinding
+        @JvmField
+        var dropModifier: KeyMapping? = null
+
+        @JvmField
+        var hideScreen: KeyMapping? = null
+
+        @JvmField
+        var customDebug: KeyMapping? = null
+
+        @JvmField
+        var clearShaders: KeyMapping? = null
 
         @JvmStatic
-        fun remap(binding: KeyBinding, vanillaKey: Int): Int =
-            binding.keyCode.takeIf { it > Keyboard.KEY_NONE && it < Keyboard.KEYBOARD_SIZE } ?: vanillaKey
+        fun remap(binding: KeyMapping?, vanillaKey: Int): Int {
+            if (binding == null) return vanillaKey
+            val key = binding.keyCode
+            return if (key > Keyboard.KEY_NONE && key < Keyboard.KEYBOARD_SIZE) key else vanillaKey
+        }
+
+        @JvmStatic
+        fun isDropModifierPressed(): Boolean {
+            val binding = dropModifier ?: return false
+            return Options.isPressed(binding)
+        }
     }
     *///?}
-
 }

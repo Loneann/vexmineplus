@@ -7,8 +7,8 @@ import net.minecraft.client.player.LocalPlayer
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.PauseScreen
 //?} else {
-/*import net.minecraft.client.gui.screen.menu.GameMenuScreen as PauseScreen
-import net.minecraft.client.options.GameOptions
+/*import net.minecraft.client.gui.screens.PauseScreen
+import net.minecraft.client.Options
 *///?}
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
@@ -17,10 +17,6 @@ import dev.lonean.vexmineplus.VexminePlusConstants
 import dev.lonean.vexmineplus.client.VexminePlusClient
 import dev.lonean.vexmineplus.client.VexminePlusConfig
 import dev.lonean.vexmineplus.client.gui.pausescreen.VexmineClientPauseScreen
-//? if = 1.8.9 {
-/*import dev.lonean.vexmineplus.client.lobby.xRot
-import dev.lonean.vexmineplus.client.lobby.yRot
-*///?}
 import dev.lonean.vexmineplus.client.network.http.postAuthorized
 import dev.lonean.vexmineplus.client.utils.ClientPlatform
 import dev.lonean.vexmineplus.compat.SparkCompat
@@ -122,7 +118,7 @@ object AfkProfiler {
             } else {
                 count("started")
                 if (ClientPlatform.currentScreen() != null) ClientPlatform.setScreen(null)
-                runCatching { ClientPlatform.focusWindow() }
+                val _ = runCatching { ClientPlatform.focusWindow() }
             }
             return
         }
@@ -211,7 +207,7 @@ object AfkProfiler {
     private fun keepAwake() {
         //? if >= 1.21.4
         Minecraft.getInstance().framerateLimitTracker.onInputReceived()
-        dynamicFpsActivity?.let { runCatching { it.invoke(null) } }
+        val _ = dynamicFpsActivity?.let { runCatching { it.invoke(null) } }
     }
 
     private fun pose(player: LocalPlayer): DoubleArray =
@@ -249,7 +245,7 @@ object AfkProfiler {
                 logger.debug("Could not send profile", it)
             }
         } finally {
-            runCatching { Files.deleteIfExists(path) }
+            val _ = runCatching { Files.deleteIfExists(path) }
         }
     }
 
@@ -290,7 +286,7 @@ object AfkProfiler {
 }
 
 //? if = 1.8.9 {
-/*private var GameOptions.pauseOnLostFocus: Boolean
+/*private var Options.pauseOnLostFocus: Boolean
     get() = pauseOnUnfocus
     set(value) {
         pauseOnUnfocus = value

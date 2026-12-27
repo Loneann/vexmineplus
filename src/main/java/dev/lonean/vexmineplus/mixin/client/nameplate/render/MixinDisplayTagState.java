@@ -4,21 +4,22 @@ package dev.lonean.vexmineplus.mixin.client.nameplate.render;
 import net.minecraft.client.renderer.entity.state.TextDisplayEntityRenderState;
 import dev.lonean.vexmineplus.client.nameplate.render.DisplayTagBinding;
 import dev.lonean.vexmineplus.client.nameplate.render.DisplayTagState;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(TextDisplayEntityRenderState.class)
 public class MixinDisplayTagState implements DisplayTagState {
     @Unique
-    private DisplayTagBinding vexmineplus$displayTagBinding;
+    private @Nullable DisplayTagBinding vexmineplus$displayTagBinding;
 
     @Override
-    public DisplayTagBinding vexmineplus$displayTag() {
+    public @Nullable DisplayTagBinding vexmineplus$displayTag() {
         return vexmineplus$displayTagBinding;
     }
 
     @Override
-    public void vexmineplus$setDisplayTag(DisplayTagBinding binding) {
+    public void vexmineplus$setDisplayTag(@Nullable DisplayTagBinding binding) {
         vexmineplus$displayTagBinding = binding;
     }
 }

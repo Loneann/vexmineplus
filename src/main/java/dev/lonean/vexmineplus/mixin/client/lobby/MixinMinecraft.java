@@ -95,21 +95,22 @@ public class MixinMinecraft {
 }
 //?} else {
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import com.llamalad7.mixinextras.injector.WrapWithCondition;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import java.io.File;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.chat.ChatGui;
-import net.minecraft.client.render.pipeline.RenderTarget;
+import net.minecraft.client.gui.components.ChatComponent;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import net.minecraft.client.render.platform.GLX;
-import net.minecraft.client.render.platform.GlStateManager;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.text.Text;
+import com.mojang.blaze3d.platform.GlStateManager;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.network.chat.Component;
 import org.polyfrost.compose.minecraft.screen.ComposeScreen;
 import dev.lonean.vexmineplus.client.gui.pausescreen.PauseRouter;
 import dev.lonean.vexmineplus.client.lobby.LobbyCapture;
 import dev.lonean.vexmineplus.client.lobby.LobbyScene;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -125,25 +126,25 @@ public class MixinMinecraft {
     volatile boolean running;
 
     @Unique
-    private Runnable vexmineplus$pendingScreenshot;
+    private @Nullable Runnable vexmineplus$pendingScreenshot;
 
-    @WrapOperation(method = "handleGuiKeyBindings", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Screenshot;take(Ljava/io/File;IILnet/minecraft/client/render/pipeline/RenderTarget;)Lnet/minecraft/text/Text;"))
-    private Text vexmineplus$deferComposeScreenshot(File dir, int width, int height, RenderTarget target, Operation<Text> original) {
+    @WrapOperation(method = "handleGuiKeyBindings", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Screenshot;take(Ljava/io/File;IILcom/mojang/blaze3d/pipeline/RenderTarget;)Lnet/minecraft/network/chat/Component;"))
+    private @Nullable Component vexmineplus$deferComposeScreenshot(File dir, int width, int height, RenderTarget target, Operation<Component> original) {
         Minecraft self = (Minecraft) (Object) this;
         if (!(self.screen instanceof ComposeScreen)) return original.call(dir, width, height, target);
         vexmineplus$pendingScreenshot = () -> {
-            Text message = original.call(dir, width, height, target);
+            Component message = original.call(dir, width, height, target);
             if (message != null) self.gui.getChat().addMessage(message);
         };
         return null;
     }
 
-    @WrapWithCondition(method = "handleGuiKeyBindings", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/chat/ChatGui;addMessage(Lnet/minecraft/text/Text;)V"))
-    private boolean vexmineplus$skipDeferredScreenshotMessage(ChatGui chat, Text message) {
+    @WrapWithCondition(method = "handleGuiKeyBindings", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;addMessage(Lnet/minecraft/network/chat/Component;)V"))
+    private boolean vexmineplus$skipDeferredScreenshotMessage(ChatComponent chat, @Nullable Component message) {
         return message != null;
     }
 
-    @Inject(method = "runGame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/pipeline/RenderTarget;draw(II)V", shift = At.Shift.AFTER))
+    @Inject(method = "runGame", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;draw(II)V", shift = At.Shift.AFTER))
     private void vexmineplus$takeDeferredScreenshot(CallbackInfo ci) {
         Runnable pending = vexmineplus$pendingScreenshot;
         if (pending == null) return;
@@ -156,7 +157,7 @@ public class MixinMinecraft {
         LobbyScene.onFrameStart();
     }
 
-    @ModifyExpressionValue(method = "runGame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screen/Screen;shouldPauseGame()Z"))
+    @ModifyExpressionValue(method = "runGame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;isPauseScreen()Z"))
     private boolean vexmineplus$holdPause(boolean original) {
         return original || PauseRouter.holdsPause();
     }
@@ -167,18 +168,18 @@ public class MixinMinecraft {
         LobbyCapture.onClientTick();
     }
 
-    @Inject(method = "setWorld(Lnet/minecraft/client/world/ClientWorld;Ljava/lang/String;)V", at = @At("HEAD"))
-    private void vexmineplus$releaseLobby(ClientWorld world, String message, CallbackInfo ci) {
+    @Inject(method = "setWorld(Lnet/minecraft/client/multiplayer/ClientLevel;Ljava/lang/String;)V", at = @At("HEAD"))
+    private void vexmineplus$releaseLobby(ClientLevel world, String message, CallbackInfo ci) {
         LobbyScene.stop();
     }
 
-    @Inject(method = "setWorld(Lnet/minecraft/client/world/ClientWorld;Ljava/lang/String;)V", at = @At("HEAD"))
-    private void vexmineplus$captureOnLeave(ClientWorld world, String message, CallbackInfo ci) {
+    @Inject(method = "setWorld(Lnet/minecraft/client/multiplayer/ClientLevel;Ljava/lang/String;)V", at = @At("HEAD"))
+    private void vexmineplus$captureOnLeave(ClientLevel world, String message, CallbackInfo ci) {
         if (world == null && running) LobbyCapture.onLeave();
     }
 
-    @Inject(method = "setWorld(Lnet/minecraft/client/world/ClientWorld;Ljava/lang/String;)V", at = @At("RETURN"))
-    private void vexmineplus$landLeaveCapture(ClientWorld world, String message, CallbackInfo ci) {
+    @Inject(method = "setWorld(Lnet/minecraft/client/multiplayer/ClientLevel;Ljava/lang/String;)V", at = @At("RETURN"))
+    private void vexmineplus$landLeaveCapture(ClientLevel world, String message, CallbackInfo ci) {
         if (world == null) LobbyCapture.drain();
     }
 
@@ -187,7 +188,7 @@ public class MixinMinecraft {
         if (LobbyScene.terrainActive()) ci.cancel();
     }
 
-    @Inject(method = "runGame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/pipeline/RenderTarget;draw(II)V"))
+    @Inject(method = "runGame", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;draw(II)V"))
     private void vexmineplus$disableExtraTextureUnitsBeforeBlit(CallbackInfo ci) {
         for (int unit = 1; unit <= 3; unit++) {
             GlStateManager.activeTexture(GLX.GL_TEXTURE0 + unit);

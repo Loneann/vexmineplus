@@ -8,6 +8,7 @@ import net.minecraft.resources.Identifier;
 import dev.lonean.vexmineplus.client.cosmetics.CachedCape;
 import dev.lonean.vexmineplus.client.cosmetics.CosmeticAssetCache;
 import dev.lonean.vexmineplus.client.cosmetics.render.CapeLayers;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -24,7 +25,7 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import dev.lonean.vexmineplus.compat.EntityModelFeaturesCompat;
 //?} else {
 /*import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.llamalad7.mixinextras.sugar.Local;
+import org.polyfrost.lint.annotations.AllowInjector;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -41,7 +42,7 @@ public abstract class MixinCapeLayer {
     *///?}
 
     @Unique
-    private RenderType vexmineplus$glow;
+    private @Nullable RenderType vexmineplus$glow;
 
     //? if >= 1.21.11 {
     @WrapMethod(method = "submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/AvatarRenderState;FF)V")
@@ -74,21 +75,22 @@ public abstract class MixinCapeLayer {
     //?} elif >= 1.21.11 {
     /*@WrapOperation(method = "submit", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitModel(Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;IIILnet/minecraft/client/renderer/feature/ModelFeatureRenderer$CrumblingOverlay;)V"))
     private void vexmineplus$capeGlow(SubmitNodeCollector collector, Model<?> model, Object state, PoseStack pose, RenderType type, int light, int overlay, int outline, ModelFeatureRenderer.CrumblingOverlay crumbling, Operation<Void> original) {
-        original.call(collector, model, state, pose, type, light, overlay, outline, crumbling);
+    original.call(collector, model, state, pose, type, light, overlay, outline, crumbling);
     *///?}
-    //? if >= 1.21.11 {
+        //? if >= 1.21.11 {
         RenderType glow = vexmineplus$glow;
         vexmineplus$glow = null;
         if (glow != null) CapeLayers.submitGlow(collector, model, state, pose, glow, overlay);
     }
-    //?} else {
-    /*@WrapOperation(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/player/AbstractClientPlayer;FFFFFF)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/PlayerModel;renderCloak(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;II)V"))
-    private void vexmineplus$capeGlow(PlayerModel<?> model, PoseStack pose, VertexConsumer buffer, int light, int overlay, Operation<Void> original, @Local(argsOnly = true) MultiBufferSource buffers) {
-        original.call(model, pose, buffer, light, overlay);
-        RenderType glow = vexmineplus$glow;
-        vexmineplus$glow = null;
-        if (glow != null) original.call(model, pose, buffers.getBuffer(glow), vexmineplus$FULL_BRIGHT, overlay);
-    }
-    *///?}
+        //?} else {
+        /*@WrapOperation(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/player/AbstractClientPlayer;FFFFFF)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/PlayerModel;renderCloak(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;II)V"))
+        @AllowInjector.OriginalCall(reason = "The second call draws the cape again into the glow buffer")
+        private void vexmineplus$capeGlow(PlayerModel<?> model, PoseStack pose, VertexConsumer buffer, int light, int overlay, Operation<Void> original, PoseStack unusedPose, MultiBufferSource buffers) {
+            original.call(model, pose, buffer, light, overlay);
+            RenderType glow = vexmineplus$glow;
+            vexmineplus$glow = null;
+            if (glow != null) original.call(model, pose, buffers.getBuffer(glow), vexmineplus$FULL_BRIGHT, overlay);
+        }
+        *///?}
 }
 //?}

@@ -2,6 +2,8 @@
 
 package dev.lonean.vexmineplus.client.features
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
@@ -13,7 +15,14 @@ import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.api.ModFavorites
 import org.polyfrost.oneconfig.internal.ui.api.modCardGroupRank
 import org.polyfrost.oneconfig.internal.ui.components.asRenderText
+import dev.lonean.vexmineplus.Endpoints
+import dev.lonean.vexmineplus.client.VexminePlusClient
 import dev.lonean.vexmineplus.client.VexminePlusConfig
+import dev.lonean.vexmineplus.client.utils.ClientPlatform
+import dev.lonean.vexmineplus.libs.ktor.client.request.get
+import dev.lonean.vexmineplus.libs.ktor.client.statement.bodyAsText
+import dev.lonean.vexmineplus.libs.ktor.http.isSuccess
+import dev.lonean.vexmineplus.privacy.PrivacyConsent
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
@@ -24,6 +33,9 @@ object DefaultModOrder {
 
     private const val RESOURCE = "/assets/vexmineplus/mod-order"
     private const val FILE_NAME = "mod-order"
+    private const val CACHE_FILE_NAME = "vexmineplus-mod-order.txt"
+    private const val REMOTE_URL = "${Endpoints.DATA}${Endpoints.DATA_DIR}/mod-order.txt"
+    private val CARD_ID = Regex("[A-Za-z0-9_.:/-]+")
 
     private const val ORDER_SEED = "239252252"
 
@@ -68,8 +80,11 @@ object DefaultModOrder {
         VexminePlusConfig.save()
     }
 
+    @Volatile
+    private var defaults: List<String>? = null
+
     fun preview(alphabetical: Boolean): List<ConfigData> {
-        val order = if (alphabetical) emptyList() else bundledOrder()
+        val order = if (alphabetical) emptyList() else defaultOrder()
         return ConfigRegistry.modCardConfigs.sortedWith(
             compareBy<ConfigData> { modCardGroupRank(it.id) }
                 .thenByDescending { ModFavorites.isFavorite(it.id) }
@@ -94,9 +109,9 @@ object DefaultModOrder {
         syncSortMode()
         if (VexminePlusConfig.alphabeticalModOrder) return
 
-        val defaults = bundledOrder()
+        val defaults = defaultOrder()
         if (defaults.isEmpty()) {
-            logger.warn("Bundled mod order is missing or empty, leaving OneConfig's order alone")
+            logger.warn("Default mod order is missing or empty, leaving OneConfig's order alone")
             return
         }
 
@@ -144,7 +159,38 @@ object DefaultModOrder {
         return result
     }
 
-    internal fun bundledOrder(): List<String> =
+    /** The order from DataStorage, falling back to the copy baked into the jar at build time. */
+    internal fun defaultOrder(): List<String> =
+        defaults ?: readOrder(cacheFile()).ifEmpty { bundledOrder() }.also { defaults = it }
+
+    /** Fetches the latest order so new pack mods get a slot without a VexminePlus update. */
+    fun refresh() {
+        if (!PrivacyConsent.allowsOnlineServices()) return
+        VexminePlusClient.SCOPE.launch(Dispatchers.IO) {
+            runCatching {
+                val response = VexminePlusClient.HTTP.get(REMOTE_URL)
+                check(response.status.isSuccess()) { "HTTP ${response.status}" }
+                // merge never drops ids, so a bad response (an HTML error page) would stick in every user's order
+                response.bodyAsText().lines().clean().also { ids ->
+                    check(ids.isNotEmpty() && ids.all(CARD_ID::matches)) { "not a mod order" }
+                }
+            }.onSuccess { remote ->
+                if (remote == defaultOrder()) return@onSuccess
+                write(cacheFile(), remote)
+                ClientPlatform.runOnMain {
+                    defaults = remote
+                    logger.info("Fetched a new mod order ({} entries)", remote.size)
+                    AdvancedModCards.initialize()
+                    if (alphabetical()) return@runOnMain
+                    val current = ModCardOrder.current()
+                    val merged = merge(current, remote)
+                    if (current.isNotEmpty() && merged != current) ModCardOrder.replace(merged)
+                }
+            }.onFailure { logger.warn("Could not fetch the mod order from {}", REMOTE_URL, it) }
+        }
+    }
+
+    private fun bundledOrder(): List<String> =
         runCatching {
             javaClass.getResourceAsStream(RESOURCE)
                 ?.bufferedReader(StandardCharsets.UTF_8)
@@ -167,8 +213,10 @@ object DefaultModOrder {
         }.onFailure { logger.error("Could not write {}", path, it) }
     }
 
-    private fun orderFile(): Path =
-        runCatching { ConfigManager.internal().folder }
-            .getOrElse { Paths.get("oneconfig") }
-            .resolve(FILE_NAME)
+    private fun orderFile(): Path = configFolder().resolve(FILE_NAME)
+
+    private fun cacheFile(): Path = configFolder().resolve(CACHE_FILE_NAME)
+
+    private fun configFolder(): Path =
+        runCatching { ConfigManager.internal().folder }.getOrElse { Paths.get("oneconfig") }
 }

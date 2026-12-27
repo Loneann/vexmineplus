@@ -13,11 +13,6 @@ import org.polyfrost.oneconfig.api.event.v1.events.ShutdownEvent
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import dev.lonean.vexmineplus.client.VexminePlusClient
 import dev.lonean.vexmineplus.client.lobby.LobbyScene
-//? if = 1.8.9 {
-/*import dev.lonean.vexmineplus.client.lobby.currentServer
-import dev.lonean.vexmineplus.client.lobby.level
-import dev.lonean.vexmineplus.client.lobby.singleplayerServer
-*///?}
 import dev.lonean.vexmineplus.client.network.p2p.P2PSessionManager
 import dev.lonean.vexmineplus.client.social.PlayerNamesRepository
 import dev.lonean.vexmineplus.client.social.SessionsRepository

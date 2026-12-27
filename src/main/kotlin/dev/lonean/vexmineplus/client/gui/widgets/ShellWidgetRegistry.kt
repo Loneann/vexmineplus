@@ -194,12 +194,13 @@ object ShellWidgetRegistry {
             WidgetSurface.PAUSE -> {
                 VexminePlusPauseConfig.pauseWidgetOrder = full
                 VexminePlusPauseConfig.pauseWidgets = raw
-                runCatching { VexminePlusPauseConfig.save() }
+                val _ = runCatching { VexminePlusPauseConfig.save() }
             }
+
             WidgetSurface.LOBBY -> {
                 VexminePlusLobbyConfig.lobbyWidgetOrder = full
                 VexminePlusLobbyConfig.lobbyWidgets = raw
-                runCatching { VexminePlusLobbyConfig.save() }
+                val _ = runCatching { VexminePlusLobbyConfig.save() }
             }
         }
         invalidate()

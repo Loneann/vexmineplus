@@ -14,7 +14,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = "org.polyfrost.oneconfig.api.hud.v1.Hud", remap = false)
 public class MixinHudPreviewsBehindMenu {
-    @Inject(method = "getPreviewsBehindMenu", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
+    // order 1100 lets other mods' HEAD injections run before this skips the method
+    @Inject(method = "getPreviewsBehindMenu", at = @At("HEAD"), cancellable = true, remap = false, require = 0, order = 1100)
     private void vexmineplus$previewOnlyInEditor(CallbackInfoReturnable<Boolean> cir) {
         if (!MenuHudPreviews.allowed()) cir.setReturnValue(false);
     }

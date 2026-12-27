@@ -1,5 +1,6 @@
 package dev.lonean.vexmineplus.mixin.compat.entityculling;
 
+//? if > 1.8.9 {
 import dev.lonean.vexmineplus.api.lobby.LobbyApi;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -15,3 +16,4 @@ public class MixinNMSCullingHelper {
         if (LobbyApi.isRendering()) cir.setReturnValue(true);
     }
 }
+//?}

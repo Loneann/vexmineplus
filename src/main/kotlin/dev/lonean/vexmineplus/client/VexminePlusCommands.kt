@@ -8,6 +8,7 @@ import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
 import org.apache.logging.log4j.LogManager
 import dev.lonean.vexmineplus.VexminePlusConstants
+import dev.lonean.vexmineplus.client.apollo.ApolloCommands
 import dev.lonean.vexmineplus.client.network.p2p.P2PSessionManager
 import dev.lonean.vexmineplus.client.resourcepack.HostSharedPack
 import dev.lonean.vexmineplus.privacy.PrivacyConsent
@@ -55,9 +56,7 @@ object VexminePlusCommands {
     }
 
     //? if fabric || ornithe {
-    private fun buildFabricRoot():
-        LiteralArgumentBuilder
-        <FabricClientCommandSource> {
+    private fun buildFabricRoot(): LiteralArgumentBuilder<FabricClientCommandSource> {
         var root = commands.literal(VexminePlusConstants.ID)
             .then(commands.literal("refresh").executes { ctx ->
                 if (!PrivacyConsent.allowsOnlineServices()) {
@@ -101,6 +100,7 @@ object VexminePlusCommands {
         //? if >= 1.21.1 || = 1.8.9 {
         root = root.then(CosmeticCommands.build())
         root = root.then(ParticleCommands.build())
+        root = root.then(ApolloCommands.build())
         if (VexminePlusConstants.IS_DEV_ENV) root = root.then(DevBundleCommands.build())
         //?}
 

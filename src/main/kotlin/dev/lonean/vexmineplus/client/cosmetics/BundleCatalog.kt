@@ -3,6 +3,9 @@ package dev.lonean.vexmineplus.client.cosmetics
 import dev.lonean.vexmineplus.libs.ktor.client.call.body
 import dev.lonean.vexmineplus.libs.ktor.client.request.get
 import dev.lonean.vexmineplus.libs.ktor.client.request.parameter
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import org.apache.logging.log4j.LogManager
 import dev.lonean.vexmineplus.client.VexminePlusClient
 import dev.lonean.vexmineplus.client.VexminePlusConfig
@@ -36,7 +39,18 @@ object BundleCatalog {
 
     suspend fun featured(): FeaturedBundle? {
         val info = search(perPage = MAX_PAGE_SIZE).getOrNull()?.bundles?.firstOrNull { it.purchasable } ?: return null
-        val contents = view(info.id).getOrNull() ?: return null
-        return FeaturedBundle(info, contents.cosmetics, contents.emotes)
+        return contents(info)
     }
+
+    suspend fun purchasable(limit: Int): List<FeaturedBundle> = coroutineScope {
+        search(perPage = MAX_PAGE_SIZE).getOrNull()?.bundles.orEmpty()
+            .filter { it.purchasable }
+            .take(limit)
+            .map { async { contents(it) } }
+            .awaitAll()
+            .filterNotNull()
+    }
+
+    private suspend fun contents(info: BundleInfo): FeaturedBundle? =
+        view(info.id).getOrNull()?.let { FeaturedBundle(info, it.cosmetics, it.emotes) }
 }

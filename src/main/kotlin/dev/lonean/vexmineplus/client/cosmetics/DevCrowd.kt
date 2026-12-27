@@ -5,11 +5,8 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.player.RemotePlayer
 import net.minecraft.world.phys.Vec3
 //? if <= 1.8.9 {
-/*import dev.lonean.vexmineplus.client.lobby.id
-import dev.lonean.vexmineplus.client.lobby.level
-import dev.lonean.vexmineplus.client.lobby.yBodyRot
+/*import dev.lonean.vexmineplus.client.lobby.yBodyRot
 import dev.lonean.vexmineplus.client.lobby.yHeadRot
-import dev.lonean.vexmineplus.client.lobby.yRot
 *///?}
 import org.polyfrost.oneconfig.api.event.v1.EventManager
 import org.polyfrost.oneconfig.api.event.v1.eventHandler

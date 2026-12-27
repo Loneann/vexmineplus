@@ -26,7 +26,6 @@ import net.minecraft.client.Minecraft
 import dev.lonean.vexmineplus.client.gui.screens.ScreenShell
 import dev.lonean.vexmineplus.client.gui.screens.ShellScreen
 import dev.lonean.vexmineplus.client.utils.ClientPlatform
-import dev.lonean.vexmineplus.mixin.client.access.RealmsMainScreenAccessor
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 
@@ -35,7 +34,7 @@ internal enum class RealmsTab { Realms, Invites }
 internal class RealmsNotice(val id: UUID, val message: String, val label: String, val url: RealmsLink, val dismissable: Boolean)
 
 class RealmsShellScreen(shell: ScreenShell, val vanilla: RealmsMainScreen) :
-    ShellScreen(shell, (vanilla as RealmsMainScreenAccessor).`vexmineplus$lastScreen`()) {
+    ShellScreen(shell, vanilla.lastScreen) {
     private val mc = Minecraft.getInstance()
     private var subscription: DataFetcher.Subscription? = null
     private var checking = false
@@ -77,7 +76,7 @@ class RealmsShellScreen(shell: ScreenShell, val vanilla: RealmsMainScreen) :
         private set
     internal var leaving by mutableStateOf<RealmsServer?>(null)
 
-    override val title: String get() = "Realms"
+    override val shellTitle: String get() = "Realms"
 
     override fun tick() {
         super.tick()

@@ -1,11 +1,7 @@
 package dev.lonean.vexmineplus.client.gui.screens.packs
 
 import androidx.compose.runtime.Composable
-//? if > 1.8.9 {
 import net.minecraft.client.gui.screens.Screen
-//?} else {
-/*import net.minecraft.client.gui.screen.Screen
-*///?}
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,7 +15,6 @@ import dev.lonean.vexmineplus.client.utils.ClientPlatform
 import net.minecraft.client.gui.screens.packs.PackSelectionScreen
 //?} elif = 1.8.9 {
 /*import net.minecraft.client.gui.screen.menu.resourcepacks.ResourcePacksScreen
-import dev.lonean.vexmineplus.mixin.client.access.PackResourcePacksScreenAccessor
 *///?}
 import dev.lonean.vexmineplus.client.gui.screens.Routed
 import dev.lonean.vexmineplus.client.gui.screens.ScreenRouter
@@ -42,7 +37,7 @@ object PackRoutes {
     //?} elif = 1.8.9 {
     /*fun route(screen: Screen, origin: ScreenShell?): Routed? {
         if (screen.javaClass != ResourcePacksScreen::class.java) return null
-        val exit = (screen as Any as PackResourcePacksScreenAccessor).`vexmineplus$parent`()
+        val exit = (screen as ResourcePacksScreen).parent
         return Routed.show(PackShellScreen(origin ?: ScreenRouter.fallbackShell(), ClientPlatform.currentScreen(), PackSession.resources(exit)))
     }
     *///?}

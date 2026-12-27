@@ -90,11 +90,7 @@ object LauncherAccountStore {
         authFile() ?: platformLauncherDirs().firstOrNull()?.let { File(it, AUTH_FILE) }
 
     private fun walkUpForAuth(): File? {
-        //? if > 1.8.9 {
         var dir: File? = Minecraft.getInstance().gameDirectory.absoluteFile
-        //?} else {
-        /*var dir: File? = Minecraft.getInstance().gameDir.absoluteFile
-        *///?}
         var depth = 0
         while (dir != null && depth <= MAX_WALK_UP) {
             val candidate = File(dir, AUTH_FILE)
@@ -126,7 +122,9 @@ object LauncherAccountStore {
             System.getenv("LOCALAPPDATA")?.let(::File) ?: File(home, "AppData/Local"),
             "Lonean/$app/data",
         )
+
         ClientPlatform.isMac -> File(home, "Library/Application Support/org.Lonean.$app")
+
         else -> File(xdgDataHome(home), app.lowercase())
     }
 

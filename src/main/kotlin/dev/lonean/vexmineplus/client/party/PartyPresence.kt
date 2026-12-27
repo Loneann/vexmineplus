@@ -1,10 +1,6 @@
 package dev.lonean.vexmineplus.client.party
 
 import net.minecraft.client.Minecraft
-//? if = 1.8.9 {
-/*import dev.lonean.vexmineplus.client.lobby.currentServer
-import dev.lonean.vexmineplus.client.lobby.level
-*///?}
 import dev.lonean.vexmineplus.client.VexminePlusPartyConfig
 import dev.lonean.vexmineplus.client.lobby.LobbyScene
 import dev.lonean.vexmineplus.client.network.http.responses.LocationKind
@@ -24,8 +20,11 @@ object PartyPresence {
     private const val MAX_DISPLAY = 255
 
     @Volatile private var lastSent: MemberState? = null
+
     @Volatile private var lastSentParty: String? = null
+
     @Volatile private var lastSentAt = 0L
+
     @Volatile var local: MemberState = MemberState()
         private set
 
@@ -42,8 +41,11 @@ object PartyPresence {
     private class ServerKey(val address: String, val key: String)
 
     @Volatile private var cachedLocation = MemberLocation()
+
     @Volatile private var cachedServerKey: ServerKey? = null
+
     @Volatile private var cachedHostedSession: String? = null
+
     @Volatile private var cachedHostedKey = ""
 
     fun tick() {

@@ -1,10 +1,6 @@
 package dev.lonean.vexmineplus.client.cosmetics
 
-//? if > 1.8.9 {
 import net.minecraft.client.player.AbstractClientPlayer
-//?} else {
-/*import net.minecraft.client.entity.living.player.ClientPlayerEntity as AbstractClientPlayer
-*///?}
 import dev.lonean.vexmineplus.client.cosmetics.access.PlayerCosmeticsAccess
 import dev.lonean.vexmineplus.client.cosmetics.runtime.AttachedCosmetic
 import dev.lonean.vexmineplus.client.network.http.responses.BodySlot

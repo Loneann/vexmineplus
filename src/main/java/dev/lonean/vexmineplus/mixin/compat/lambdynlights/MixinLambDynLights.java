@@ -1,5 +1,6 @@
 package dev.lonean.vexmineplus.mixin.compat.lambdynlights;
 
+//? if > 1.8.9 {
 import net.minecraft.client.Minecraft;
 import dev.lonean.vexmineplus.api.lobby.LobbyApi;
 import org.spongepowered.asm.mixin.Mixin;
@@ -30,10 +31,7 @@ public class MixinLambDynLights {
 
     @Unique
     private static boolean vexmineplus$outsideWorld() {
-        //? if > 1.8.9 {
         return LobbyApi.isRendering() || Minecraft.getInstance().level == null;
-        //?} else {
-        /*return LobbyApi.isRendering() || Minecraft.getInstance().world == null;
-        *///?}
     }
 }
+//?}

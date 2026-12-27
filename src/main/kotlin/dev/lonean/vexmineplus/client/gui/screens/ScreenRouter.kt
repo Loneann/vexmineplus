@@ -1,10 +1,6 @@
 package dev.lonean.vexmineplus.client.gui.screens
 
-//? if > 1.8.9 {
 import net.minecraft.client.gui.screens.Screen
-//?} else {
-/*import net.minecraft.client.gui.screen.Screen
-*///?}
 import dev.lonean.vexmineplus.client.VexminePlusScreensConfig
 import dev.lonean.vexmineplus.client.MainMenuChoice
 import dev.lonean.vexmineplus.client.gui.MainMenuReplacement

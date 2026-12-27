@@ -1,13 +1,12 @@
 package dev.lonean.vexmineplus.client.cosmetics.assets
 
 import net.minecraft.client.Minecraft
+//$ dynamic_texture
+import dev.lonean.vexmineplus.client.utils.DynamicTexture; import dev.lonean.vexmineplus.client.utils.register
 //? if > 1.8.9 {
-import net.minecraft.client.renderer.texture.DynamicTexture
 import dev.lonean.vexmineplus.client.render.NativeImage
 //?} else {
-/*import net.minecraft.client.render.texture.DynamicTexture
-import net.minecraft.client.render.texture.TextureManager
-import java.awt.image.BufferedImage
+/*import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
 *///?}
 import net.minecraft.resources.Identifier
@@ -239,7 +238,3 @@ internal object RemoteTextures {
         registered.remove(textureId)
     }
 }
-
-//? if = 1.8.9 {
-/*private fun TextureManager.release(id: Identifier) = close(id)
-*///?}

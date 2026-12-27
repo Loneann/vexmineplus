@@ -10,11 +10,12 @@ import dev.lonean.vexmineplus.client.featured.FeaturedServerModelsKt;
 import dev.lonean.vexmineplus.client.featured.FeaturedServerRowRegistry;
 import dev.lonean.vexmineplus.client.featured.FeaturedServers;
 import dev.lonean.vexmineplus.client.featured.ServerFolders;
-import dev.lonean.vexmineplus.mixin.client.access.AbstractSelectionListAccessor;
-import dev.lonean.vexmineplus.mixin.client.access.OnlineServerEntryInvoker;
+import net.minecraft.client.gui.components.AbstractSelectionList;
+import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.OnlineServerEntry;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -27,12 +28,23 @@ import java.util.Objects;
 
 @Mixin(ServerSelectionList.class)
 public abstract class MixinServerSelectionList implements FeaturedServerListAccess {
+    //? if >= 1.21.10 {
+    @Unique
     private static final int VEXMINEPLUS$SPONSORED_HEADER_HEIGHT = 18;
+    //?}
 
-    @Shadow @Final private JoinMultiplayerScreen screen;
-    @Shadow @Final private List<ServerSelectionList.OnlineServerEntry> onlineServers;
-    @Shadow @Final private ServerSelectionList.Entry lanHeader;
-    @Shadow @Final private List<ServerSelectionList.NetworkServerEntry> networkServers;
+    @Shadow
+    @Final
+    private JoinMultiplayerScreen screen;
+    @Shadow
+    @Final
+    private List<ServerSelectionList.OnlineServerEntry> onlineServers;
+    @Shadow
+    @Final
+    private ServerSelectionList.Entry lanHeader;
+    @Shadow
+    @Final
+    private List<ServerSelectionList.NetworkServerEntry> networkServers;
 
     @Inject(method = "refreshEntries", at = @At("HEAD"))
     private void vexmineplus$releaseFeaturedEntries(CallbackInfo ci) {
@@ -78,6 +90,8 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
         }
     }
 
+    // server data is matched by identity
+    @SuppressWarnings("ReferenceEquality")
     @Override
     public void vexmineplus$moveSavedRow(ServerSelectionList.OnlineServerEntry moved, ServerData neighbor) {
         var self = (ServerSelectionList) (Object) this;
@@ -87,25 +101,25 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
         onlineServers.sort(Comparator.comparingInt(entry -> position.getOrDefault(entry.getServerData(), Integer.MAX_VALUE)));
 
         //? if >= 1.21.10 {
-        var children = mutableChildren();
+        var children = vexmineplus$mutableChildren();
         int from = children.indexOf(moved);
         int to = -1;
         for (int index = 0; index < children.size(); index++) {
             if (children.get(index) instanceof ServerSelectionList.OnlineServerEntry entry
-                && entry.getServerData() == neighbor
-                && FeaturedServerRowRegistry.get(entry) == null) {
+                    && entry.getServerData() == neighbor
+                    && FeaturedServerRowRegistry.get(entry) == null) {
                 to = index;
                 break;
             }
         }
         if (from >= 0 && to >= 0) {
-            ((AbstractSelectionListAccessor) this).vexmineplus$swap(from, to);
+            self.swap(from, to);
             self.setSelected(moved);
             return;
         }
         //?}
         vexmineplus$rebuildFeaturedServers();
-        if (mutableChildren().contains(moved)) self.setSelected(moved);
+        if (vexmineplus$mutableChildren().contains(moved)) self.setSelected(moved);
     }
 
     @Override
@@ -113,7 +127,7 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
         var self = (ServerSelectionList) (Object) this;
         var selectedRow = FeaturedServerRowRegistry.get(self.getSelected());
         boolean keepHeader = selectedRow != null && selectedRow.header();
-        String keepFolder = keepHeader ? selectedRow.folder() : null;
+        String keepFolder = selectedRow != null ? selectedRow.folder() : null;
         if (selectedRow != null) self.setSelected(null);
         FeaturedServerRowRegistry.release(self);
 
@@ -124,46 +138,45 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
         var savedByAddress = new HashMap<String, ServerData>();
         for (var entry : onlineServers) {
             savedByAddress.putIfAbsent(
-                FeaturedServerModelsKt.normalizeServerAddress(entry.getServerData().ip),
-                entry.getServerData()
+                    FeaturedServerModelsKt.normalizeServerAddress(entry.getServerData().ip),
+                    entry.getServerData()
             );
         }
-        mutableChildren().clear();
+        vexmineplus$mutableChildren().clear();
         for (var server : promoted) {
             if (!savedByAddress.containsKey(FeaturedServerModelsKt.normalizeServerAddress(server.getAddress()))) {
-                addRemote(server, true);
+                vexmineplus$addRemote(server, true);
             }
         }
         var groups = new ArrayList<>(ServerFolders.layout(
-            onlineServers,
-            entry -> entry.getServerData().ip,
-            entry -> entry.getServerData().name
+                onlineServers,
+                entry -> entry.getServerData().ip,
+                entry -> entry.getServerData().name
         ));
         groups.sort(Comparator.comparingInt(group -> group.folder == null ? 0 : 1));
         for (var group : groups) {
-            if (group.folder != null) addFolderHeader(group.folder);
+            if (group.folder != null) vexmineplus$addFolderHeader(group.folder);
             if (group.folder == null || !ServerFolders.isCollapsed(group.folder)) {
-                for (var entry : group.items) add(entry);
+                for (var entry : group.items) vexmineplus$add(entry);
             }
         }
-        add(lanHeader);
-        for (var entry : networkServers) add(entry);
+        vexmineplus$add(lanHeader);
+        for (var entry : networkServers) vexmineplus$add(entry);
 
-        boolean hasUnsavedSponsored = sponsored.stream().anyMatch(server ->
-            !savedByAddress.containsKey(FeaturedServerModelsKt.normalizeServerAddress(server.getAddress()))
+        boolean hasUnsavedSponsored = sponsored.stream().anyMatch(server -> !savedByAddress.containsKey(FeaturedServerModelsKt.normalizeServerAddress(server.getAddress()))
         );
         if (hasUnsavedSponsored) {
-            addHeader();
+            vexmineplus$addHeader();
             if (!ServerFolders.isSponsoredCollapsed()) for (var server : sponsored) {
                 if (!savedByAddress.containsKey(FeaturedServerModelsKt.normalizeServerAddress(server.getAddress()))) {
-                    addRemote(server, false);
+                    vexmineplus$addRemote(server, false);
                 }
             }
         }
-        if (self.getSelected() != null && !mutableChildren().contains(self.getSelected())) self.setSelected(null);
+        if (self.getSelected() != null && !vexmineplus$mutableChildren().contains(self.getSelected())) self.setSelected(null);
         // Header rows are recreated on every rebuild; reselect the replacement so keyboard navigation continues from it.
         if (keepHeader) {
-            for (var entry : mutableChildren()) {
+            for (var entry : vexmineplus$mutableChildren()) {
                 var row = FeaturedServerRowRegistry.get(entry);
                 if (row != null && row.header() && Objects.equals(row.folder(), keepFolder)) {
                     self.setSelected(entry);
@@ -173,70 +186,81 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
         }
     }
 
-    private void addRemote(FeaturedServer server, boolean promoted) {
+    @Unique
+    private void vexmineplus$addRemote(FeaturedServer server, boolean promoted) {
         var data = new ServerData(server.getName(), server.getAddress(), ServerData.Type.OTHER);
         var self = (ServerSelectionList) (Object) this;
-        var entry = OnlineServerEntryInvoker.vexmineplus$create(self, screen, data);
+        var entry = self.new OnlineServerEntry(screen, data);
         FeaturedServerRowRegistry.register(entry, self, screen, data, server, promoted, false);
-        add(entry);
+        vexmineplus$add(entry);
     }
 
-    private void addFolderHeader(String folder) {
+    @Unique
+    private void vexmineplus$addFolderHeader(String folder) {
         var data = new ServerData(folder, "0.0.0.0", ServerData.Type.OTHER);
         var self = (ServerSelectionList) (Object) this;
-        var entry = OnlineServerEntryInvoker.vexmineplus$create(self, screen, data);
+        var entry = self.new OnlineServerEntry(screen, data);
         FeaturedServerRowRegistry.registerFolder(entry, self, screen, data, folder);
-        add(entry, true);
+        vexmineplus$add(entry, true);
     }
 
-    private void addHeader() {
+    @Unique
+    private void vexmineplus$addHeader() {
         var data = new ServerData("Sponsored", "0.0.0.0", ServerData.Type.OTHER);
         var self = (ServerSelectionList) (Object) this;
-        var entry = OnlineServerEntryInvoker.vexmineplus$create(self, screen, data);
+        var entry = self.new OnlineServerEntry(screen, data);
         FeaturedServerRowRegistry.register(entry, self, screen, data, null, false, true);
-        add(entry, true);
+        vexmineplus$add(entry, true);
     }
 
-    private void add(ServerSelectionList.Entry entry) {
-        add(entry, false);
+    @Unique
+    private void vexmineplus$add(ServerSelectionList.Entry entry) {
+        vexmineplus$add(entry, false);
     }
 
-    private void add(ServerSelectionList.Entry entry, boolean sponsoredHeader) {
-        var self = (ServerSelectionList) (Object) this;
+    @Unique
+    //? if < 1.21.10 {
+    /*// entries size themselves before 1.21.10, so only later versions read the header flag
+    @SuppressWarnings("UnusedVariable")
+    *///?}
+    private void vexmineplus$add(ServerSelectionList.Entry entry, boolean sponsoredHeader) {
         //? if >= 1.21.10 {
+        var self = (ServerSelectionList) (Object) this;
         entry.setX(self.getRowLeft());
         entry.setWidth(self.getRowWidth());
         entry.setY(self.getNextY());
         entry.setHeight(
-            sponsoredHeader
-                ? VEXMINEPLUS$SPONSORED_HEADER_HEIGHT
-                : ((AbstractSelectionListAccessor) this).vexmineplus$entryHeight()
+                sponsoredHeader
+                        ? VEXMINEPLUS$SPONSORED_HEADER_HEIGHT
+                        : self.defaultEntryHeight
         );
         //?}
-        mutableChildren().add(entry);
+        vexmineplus$mutableChildren().add(entry);
     }
 
+    // children only holds this list's entries, so the cast only narrows the wildcard
     @SuppressWarnings("unchecked")
-    private List<ServerSelectionList.Entry> mutableChildren() {
-        return (List<ServerSelectionList.Entry>) (List<?>) ((AbstractSelectionListAccessor) this).vexmineplus$children();
+    @Unique
+    private List<ServerSelectionList.Entry> vexmineplus$mutableChildren() {
+        return (List<ServerSelectionList.Entry>) (List<?>) ((AbstractSelectionList<?>) (Object) this).children;
     }
 }
 //?} else {
-/*import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerScreen;
-import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerServerListWidget;
+/*import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList;
 import net.minecraft.client.gui.widget.EntryListWidget;
 import net.minecraft.client.gui.widget.LanServerEntry;
 import net.minecraft.client.gui.widget.ServerListEntryWidget;
 import net.minecraft.client.options.ServerList;
-import net.minecraft.client.options.ServerListEntry;
+import net.minecraft.client.multiplayer.ServerData;
 import dev.lonean.vexmineplus.client.featured.FeaturedServer;
 import dev.lonean.vexmineplus.client.featured.FeaturedServerListAccess;
 import dev.lonean.vexmineplus.client.featured.FeaturedServerModelsKt;
 import dev.lonean.vexmineplus.client.featured.FeaturedServerRowRegistry;
 import dev.lonean.vexmineplus.client.featured.FeaturedServers;
 import dev.lonean.vexmineplus.client.featured.ServerFolders;
-import dev.lonean.vexmineplus.mixin.client.access.OnlineServerEntryInvoker;
 import org.spongepowered.asm.mixin.Final;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -248,10 +272,11 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import org.polyfrost.lint.annotations.AllowInjector;
 
-@Mixin(MultiplayerServerListWidget.class)
+@Mixin(ServerSelectionList.class)
 public abstract class MixinServerSelectionList implements FeaturedServerListAccess {
-    @Shadow @Final private MultiplayerScreen parent;
+    @Shadow @Final private JoinMultiplayerScreen parent;
     @Shadow @Final private List<ServerListEntryWidget> servers;
     @Shadow @Final private List<LanServerEntry> lanServers;
     @Shadow @Final private EntryListWidget.Entry scanningWidget;
@@ -267,7 +292,7 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
     private final List<String> vexmineplus$folders = new ArrayList<>();
 
     @Unique
-    private Object vexmineplus$keptSelection;
+    private @Nullable Object vexmineplus$keptSelection;
 
     @Unique
     private boolean vexmineplus$keeping;
@@ -283,11 +308,13 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
         vexmineplus$rebuildFeaturedServers();
     }
 
+    @AllowInjector.CancellableInject(reason = "Featured rows replace vanilla's entry list, so vanilla's lookup never applies")
     @Inject(method = "size", at = @At("HEAD"), cancellable = true)
     private void vexmineplus$countEntries(CallbackInfoReturnable<Integer> cir) {
         cir.setReturnValue(vexmineplus$count());
     }
 
+    @AllowInjector.CancellableInject(reason = "Featured rows replace vanilla's entry list, so vanilla's lookup never applies")
     @Inject(method = "getEntry", at = @At("HEAD"), cancellable = true)
     private void vexmineplus$displayEntry(int index, CallbackInfoReturnable<EntryListWidget.Entry> cir) {
         cir.setReturnValue(vexmineplus$entryAt(index));
@@ -299,7 +326,7 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
     }
 
     @Unique
-    private EntryListWidget.Entry vexmineplus$entryAt(int index) {
+    private EntryListWidget.@Nullable Entry vexmineplus$entryAt(int index) {
         if (index < 0) return null;
         if (index < vexmineplus$display.size()) return vexmineplus$display.get(index);
         index -= vexmineplus$display.size();
@@ -311,7 +338,7 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
     }
 
     @Unique
-    private Object vexmineplus$keyOf(int index) {
+    private @Nullable Object vexmineplus$keyOf(int index) {
         var entry = vexmineplus$entryAt(index);
         if (entry == null) return null;
         if (entry instanceof FeaturedServerRowRegistry.FolderHeader header) return "folder:" + header.folder();
@@ -324,7 +351,7 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
     }
 
     @Unique
-    private int vexmineplus$indexOf(Object key) {
+    private int vexmineplus$indexOf(@Nullable Object key) {
         if (key == null) return -1;
         int count = vexmineplus$count();
         for (int index = 0; index < count; index++) {
@@ -340,7 +367,7 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
 
     @Override
     public void vexmineplus$rebuildFeaturedServers() {
-        var self = (MultiplayerServerListWidget) (Object) this;
+        var self = (ServerSelectionList) (Object) this;
         Object selection = vexmineplus$keeping ? vexmineplus$keptSelection : vexmineplus$keyOf(currentServerIndex);
         vexmineplus$keeping = false;
         vexmineplus$keptSelection = null;
@@ -382,9 +409,9 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
 
     @Unique
     private void vexmineplus$addRemote(FeaturedServer server, boolean promoted) {
-        var data = new ServerListEntry(server.getName(), server.getAddress(), false);
-        var entry = OnlineServerEntryInvoker.vexmineplus$create(parent, data);
-        FeaturedServerRowRegistry.register(entry, (MultiplayerServerListWidget) (Object) this, parent, data, server, promoted);
+        var data = new ServerData(server.getName(), server.getAddress(), false);
+        var entry = new ServerListEntryWidget(parent, data);
+        FeaturedServerRowRegistry.register(entry, (ServerSelectionList) (Object) this, parent, data, server, promoted);
         vexmineplus$featured.add(entry);
     }
 
@@ -400,7 +427,7 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
             }
         }
         if (index < 0) {
-            list.add(new ServerListEntry(row.data().name, row.data().ip, false));
+            list.add(new ServerData(row.data().name, row.data().ip, false));
             index = list.size() - 1;
             if (row.promoted()) {
                 for (int i = index; i > 0; i--) list.swap(i, i - 1);
@@ -408,7 +435,7 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
             }
             list.save();
         }
-        ((MultiplayerServerListWidget) (Object) this).setServers(list);
+        ((ServerSelectionList) (Object) this).setServers(list);
         var data = list.get(index);
         int shown = vexmineplus$indexOf(data);
         var folder = ServerFolders.folderOf(data.ip);

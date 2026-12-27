@@ -1,7 +1,7 @@
 package dev.lonean.vexmineplus.mixin.compat.bobby;
 
+//? if > 1.8.9 {
 import dev.lonean.vexmineplus.api.lobby.LobbyApi;
-//? if > 1.8.9
 import dev.lonean.vexmineplus.client.gui.preview.PlayerPreviewRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -14,11 +14,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class MixinBobby {
     @Inject(method = "isEnabled", at = @At("HEAD"), cancellable = true, remap = false, require = 0, expect = 0)
     private void vexmineplus$skipSceneLevels(CallbackInfoReturnable<Boolean> cir) {
-        //? if > 1.8.9 {
         boolean building = LobbyApi.isBuilding() || PlayerPreviewRenderer.isBuildingLevel();
-        //?} else {
-        /*boolean building = LobbyApi.isBuilding();
-        *///?}
         if (building) cir.setReturnValue(false);
     }
 }
+//?}

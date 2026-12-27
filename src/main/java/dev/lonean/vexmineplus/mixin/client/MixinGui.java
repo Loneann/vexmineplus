@@ -12,7 +12,8 @@ import dev.lonean.vexmineplus.client.gui.screens.Routed;
 import dev.lonean.vexmineplus.client.gui.screens.ScreenRouter;
 import dev.lonean.vexmineplus.client.gui.screens.settings.SettingsMemory;
 import dev.lonean.vexmineplus.client.lobby.LobbyScene;
-import dev.lonean.vexmineplus.mixin.client.access.MinecraftAccessor;
+import org.polyfrost.lint.annotations.AllowInjector;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
@@ -43,12 +44,9 @@ import dev.lonean.vexmineplus.privacy.PrivacyConsent;
 /*@Mixin(Minecraft.class)
 *///?}
 public class MixinGui {
-    //? if > 1.8.9 {
+    @AllowInjector.OriginalCall(reason = "Swaps the screen argument, runs code after the call, and hides skipped screens from mods")
     @WrapMethod(method = "setScreen")
-    //?} else {
-    /*@WrapMethod(method = "openScreen")
-    *///?}
-    private void vexmineplus$replaceScreen(Screen screen, Operation<Void> original) {
+    private void vexmineplus$replaceScreen(@Nullable Screen screen, Operation<Void> original) {
         // on 26.3+ the LAN controls live inside World Options, so MixinWorldOptionsScreen handles them instead
         //? if = 26.2 {
         /*if (VexminePlusPauseConfig.getReplacePauseLanButton() && PrivacyConsent.allowsOnlineServices() && screen instanceof MultiplayerOptionsScreen) {
@@ -81,11 +79,11 @@ public class MixinGui {
         }
         boolean leavingPause = PauseRouter.leaving(screen);
         original.call(screen);
-        if (leavingPause) ((MinecraftAccessor) Minecraft.getInstance()).vexmineplus$setAttackDelay(0);
+        if (leavingPause) Minecraft.getInstance().missTime = 0;
     }
 
     @Unique
-    private static boolean vexmineplus$opensTitleScreen(Screen screen) {
+    private static boolean vexmineplus$opensTitleScreen(@Nullable Screen screen) {
         return screen instanceof TitleScreen || (screen == null && !LobbyScene.hasRealPlayer());
     }
 }

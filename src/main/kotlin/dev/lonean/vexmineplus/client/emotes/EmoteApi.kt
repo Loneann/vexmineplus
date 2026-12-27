@@ -1,10 +1,6 @@
 package dev.lonean.vexmineplus.client.emotes
 
-//? if > 1.8.9 {
 import net.minecraft.client.player.AbstractClientPlayer
-//?} else {
-/*import net.minecraft.client.entity.living.player.ClientPlayerEntity as AbstractClientPlayer
-*///?}
 import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
 import dev.lonean.vexmineplus.client.cosmetics.CosmeticCatalog

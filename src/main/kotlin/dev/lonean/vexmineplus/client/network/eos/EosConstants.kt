@@ -12,7 +12,7 @@ object EosConstants {
 
 /**
  * An Epic Online Services app. The credentials are not in the source: the build writes them
- * into `vexmineplus-build.properties` from the Gradle properties / environment variables
+ * into `vexmineplus-secrets.properties` from the Gradle properties / environment variables
  * `vexmineplus.eos.<mode>.productId` (`VEXMINEPLUS_EOS_<MODE>_PRODUCT_ID`) and the same for
  * `sandboxId`, `deploymentId`, `clientId` and `clientSecret`, where mode is `production` or
  * `testing`. A build without them has no EOS app, so world hosting, P2P and party voice are off.
@@ -29,7 +29,7 @@ data class EosMode(
 
     companion object {
         private val BUILD: Properties = Properties().apply {
-            EosMode::class.java.getResourceAsStream("/vexmineplus-build.properties")?.use(::load)
+            EosMode::class.java.getResourceAsStream("/vexmineplus-secrets.properties")?.use(::load)
         }
 
         private fun load(mode: String): EosMode? {
@@ -51,7 +51,9 @@ data class EosMode(
         val current: EosMode?
             get() = when (System.getProperty("vexmineplus.eosMode")?.trim()?.lowercase()) {
                 "production" -> PRODUCTION
+
                 "testing" -> TESTING
+
                 else -> {
                     val testing = VexminePlusConstants.IS_TESTER || VexminePlusConfig.apiUrl.url == Endpoints.PLUS_BACKEND_STAGING
                     if (testing) TESTING ?: PRODUCTION else PRODUCTION

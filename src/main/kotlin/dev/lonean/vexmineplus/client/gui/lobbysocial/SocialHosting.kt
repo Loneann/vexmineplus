@@ -10,8 +10,6 @@ import dev.lonean.vexmineplus.client.network.p2p.P2PSessionManager
 import dev.lonean.vexmineplus.client.social.SessionsRepository
 import dev.lonean.vexmineplus.client.social.SocialErrors
 import dev.lonean.vexmineplus.client.utils.ClientPlatform
-//? if = 1.8.9
-//import dev.lonean.vexmineplus.client.social.singleplayerServer
 
 internal object SocialHosting {
     var hostedName by mutableStateOf<String?>(null)

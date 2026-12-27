@@ -11,11 +11,7 @@ object CapeOrder {
     private val DEFAULT_ORDER = listOf(
         CapeProvider.VEXMINEPLUS,
         CapeProvider.VEXMINE_CAPES,
-        CapeProvider.OPTIFINE,
-        CapeProvider.MINECRAFT_CAPES,
-        CapeProvider.COSMETICA,
         CapeProvider.WYNNTILS,
-        CapeProvider.OTHER,
         CapeProvider.MOJANG,
     )
 
@@ -90,23 +86,28 @@ object CapeOrder {
     internal fun mojangLast(providers: Array<CapeProvider>): Array<CapeProvider> =
         providers.filter { it != CapeProvider.MOJANG }.plus(CapeProvider.MOJANG).toTypedArray()
 
-    internal fun merge(saved: List<CapeProvider>): Array<CapeProvider> {
+    /**
+     * The [saved] order with every provider in it. Vexmine Capes comes right below VexminePlus in an order from before it
+     * existed. Cape mods VexminePlus no longer lists, like OptiFine, leave it.
+     */
+    internal fun merge(saved: String): List<CapeProvider> {
+        val known = saved.split(',').mapNotNull { CapeProvider.of(it.trim()) }
         val merged = LinkedHashSet<CapeProvider>()
         merged += CapeProvider.VEXMINEPLUS
-        if (CapeProvider.VEXMINE_CAPES !in saved) merged += CapeProvider.VEXMINE_CAPES
-        merged += saved
+        if (CapeProvider.VEXMINE_CAPES !in known) merged += CapeProvider.VEXMINE_CAPES
+        merged += known
         merged += DEFAULT_ORDER
         merged += CapeProvider.entries
-        return merged.toTypedArray()
+        return merged.toList()
     }
 
     @Synchronized
     private fun load(): Array<CapeProvider> {
         order?.let { return it }
-        val saved = VexminePlusCosmeticsConfig.capeOrder.split(',').mapNotNull { CapeProvider.of(it.trim()) }
+        val merged = merge(VexminePlusCosmeticsConfig.capeOrder)
         val off = VexminePlusCosmeticsConfig.disabledCapeProviders.split(',').mapNotNull { CapeProvider.of(it.trim()) }.toSet()
         enabled = BooleanArray(CapeProvider.entries.size) { CapeProvider.entries[it] !in off }
-        return merge(saved).also(::store)
+        return merged.toTypedArray().also(::store)
     }
 
     private fun save() {

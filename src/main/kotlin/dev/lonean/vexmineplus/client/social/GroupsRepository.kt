@@ -7,6 +7,7 @@ import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.api.notifications.v1.NotificationsManager
 import dev.lonean.vexmineplus.client.VexminePlusClient
 import dev.lonean.vexmineplus.client.emoji.EmojiRegistry
+import dev.lonean.vexmineplus.client.gui.SOCIAL_ASSETS
 import dev.lonean.vexmineplus.client.network.http.CursorPage
 import dev.lonean.vexmineplus.client.network.http.GroupsApi
 import dev.lonean.vexmineplus.client.network.http.responses.GroupKind
@@ -370,7 +371,7 @@ object GroupsRepository {
         // the toast font has no emoji glyphs, so raw unicode emoji would draw as nothing
         val text = EmojiRegistry.toShortcodes(content, always = true)
         val preview = if (text.length > 80) text.take(77) + "..." else text
-        val notice = Notifications.info(title(PlayerNamesRepository.nameOr(sender)), preview)
+        val notice = Notifications.send(title(PlayerNamesRepository.nameOr(sender)), preview, iconName = SOCIAL_ASSETS + "message-chat-circle.svg")
         PlayerNamesRepository.whenResolved(sender) { notice.update(title = title(it)) }
         val toasts = messageToasts.computeIfAbsent(groupId) { CopyOnWriteArrayList() }
         toasts.add(notice)

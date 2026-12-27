@@ -15,7 +15,6 @@ import dev.lonean.vexmineplus.client.cosmetics.MojangCape
 import dev.lonean.vexmineplus.client.cosmetics.MojangCapeService
 import dev.lonean.vexmineplus.client.cosmetics.capes.CapeProvider
 import dev.lonean.vexmineplus.client.cosmetics.capes.CapeSources
-import dev.lonean.vexmineplus.client.cosmetics.capes.OwnedCape
 import dev.lonean.vexmineplus.client.cosmetics.colors.ColourSaves
 import dev.lonean.vexmineplus.client.cosmetics.outfits.OutfitInfo
 import dev.lonean.vexmineplus.client.cosmetics.outfits.OutfitLibrary
@@ -58,27 +57,6 @@ internal fun toggleMojangCape(cape: MojangCape, onStatus: (String) -> Unit) {
                 result.fold(
                     onSuccess = { if (cape.active) "Unequipped ${cape.name}. $MOJANG_REJOIN_NOTE" else "Equipped ${cape.name}. $MOJANG_REJOIN_NOTE" },
                     onFailure = MojangCapeService::failureMessage,
-                ),
-            )
-        }
-    }
-}
-
-internal fun toggleSourceCape(cape: OwnedCape, onStatus: (String) -> Unit) {
-    val source = CapeSources.managed(cape.provider) ?: return
-    if (!beginLookChange(onStatus)) return
-    onStatus(if (cape.equipped) "Unequipping ${cape.name}..." else "Equipping ${cape.name}...")
-    VexminePlusClient.SCOPE.launch {
-        val result = try {
-            if (cape.equipped) source.unequip() else source.equip(cape.id)
-        } finally {
-            lookChangePending.set(false)
-        }
-        ClientPlatform.runOnMain {
-            onStatus(
-                result.fold(
-                    onSuccess = { if (cape.equipped) "Unequipped ${cape.name}." else "Equipped ${cape.name}." },
-                    onFailure = { it.message ?: "Couldn't change your ${cape.provider.displayName} cape." },
                 ),
             )
         }
@@ -245,7 +223,9 @@ internal fun addEmoteToWheel(item: CosmeticUiItem, targetSlot: Int?, onStatus: (
 internal fun emoteKeybindWarning(): String? = when {
     !EmoteWheelKeybind.isBound() && EmoteWheelKeybind.canBindController() ->
         "The emote wheel has no keyboard keybind. Unless it's bound in Controlify, it can't be opened in game."
+
     !EmoteWheelKeybind.isBound() -> "The emote wheel has no keybind yet, so it can't be opened in game."
+
     else -> EmoteWheelKeybind.conflictingKeybindNames().takeIf { it.isNotEmpty() }
         ?.let { "The emote wheel keybind is also used by ${it.joinToString()}." }
 }
@@ -314,7 +294,7 @@ private fun variantsByLabel(group: CosmeticGroupView): Map<Pair<String, BodySlot
     val byLabel = LinkedHashMap<Pair<String, BodySlot?>, CosmeticVariantUi>()
     for (variant in group.variants) {
         val side = handSide(variant)
-        byLabel.getOrPut(variant.variantName to side) {
+        val _ = byLabel.getOrPut(variant.variantName to side) {
             CosmeticVariantUi(variant.id, variant.variantName, side = side)
         }
     }

@@ -1,10 +1,6 @@
 package dev.lonean.vexmineplus.client.gui.screens.settings
 
-//? if > 1.8.9 {
 import net.minecraft.client.gui.screens.Screen
-//?} else {
-/*import net.minecraft.client.gui.screen.Screen
-*///?}
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigUI
 import dev.lonean.vexmineplus.client.gui.pausescreen.VexmineClientPauseScreen

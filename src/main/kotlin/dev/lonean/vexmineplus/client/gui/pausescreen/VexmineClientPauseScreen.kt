@@ -37,8 +37,8 @@ import dev.lonean.vexmineplus.client.gui.screens.packs.PackDrops
 import net.minecraft.client.gui.screens.PauseScreen
 import net.minecraft.network.chat.Component
 //?} else {
-/*import net.minecraft.client.gui.screen.menu.GameMenuScreen as PauseScreen
-import net.minecraft.client.resource.language.I18n
+/*import net.minecraft.client.gui.screens.PauseScreen
+import net.minecraft.client.resources.language.I18n
 *///?}
 
 //? if >= 26.1 {
@@ -147,9 +147,9 @@ class VexmineClientPauseScreen(
     }
 
     //? if >= 26.1 {
-    override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+    override fun extractBackground(ctx: GuiGraphicsExtractor) {
         keepUp()
-        super.extractBackground(ctx, mouseX, mouseY, tickDelta)
+        super.extractBackground(ctx)
     }
     //?} elif > 1.8.9 {
     /*override fun renderBackground(ctx: GuiGraphics, mouseX: Int, mouseY: Int, tickDelta: Float) {
@@ -179,7 +179,7 @@ class VexmineClientPauseScreen(
 
     override fun onClose() = closeIfCurrent()
     //?} else {
-    /*override fun shouldPauseGame(): Boolean = true
+    /*override fun isPauseScreen(): Boolean = true
     *///?}
 
     //? if >= 1.21.10 {
@@ -263,13 +263,13 @@ class VexmineClientPauseScreen(
 
     internal fun closeCustomize() {
         customizeOpen = false
-        if (fromVanilla && VexminePlusPauseConfig.pauseScreenStyle == PauseScreenStyle.VANILLA) PauseRouter.openClassic(vanilla)
+        if (fromVanilla && PauseRouter.shownStyle() == PauseScreenStyle.VANILLA) PauseRouter.openClassic(vanilla)
     }
 
     internal fun restyle(next: PauseScreenStyle) {
         VexminePlusPauseConfig.pauseScreenStyle = next
         PauseRouter.restyled(next)
-        runCatching { VexminePlusPauseConfig.save() }
+        val _ = runCatching { VexminePlusPauseConfig.save() }
         if (next == PauseScreenStyle.VANILLA || next == style) return
         if (staged && next != PauseScreenStyle.STEP_BACK) PauseStage.onScreen(null)
         ClientPlatform.setScreen(VexmineClientPauseScreen(vanilla, next, customizing = true))
@@ -398,13 +398,13 @@ internal object PauseWorldAccess {
         //? if > 1.8.9 {
         get() = Minecraft.getInstance().hasSingleplayerServer()
         //?} else {
-        /*get() = Minecraft.getInstance().server != null
+        /*get() = Minecraft.getInstance().singleplayerServer != null
         *///?}
 
     val hostLabel: String
         //? if > 1.8.9 {
         get() = Component.translatable("vexmineplus.hostWorld").string
         //?} else {
-        /*get() = I18n.translate("vexmineplus.hostWorld")
+        /*get() = I18n.get("vexmineplus.hostWorld")
         *///?}
 }

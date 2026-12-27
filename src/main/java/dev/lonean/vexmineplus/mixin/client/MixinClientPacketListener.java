@@ -4,12 +4,18 @@ package dev.lonean.vexmineplus.mixin.client;
 
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundLoginPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
+import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
+import dev.lonean.vexmineplus.client.VexminePlusBadge;
 import dev.lonean.vexmineplus.client.cosmetics.moments.Moments;
 import dev.lonean.vexmineplus.client.cosmetics.render.WearerJumps;
 import dev.lonean.vexmineplus.client.emoji.EmojiRegistry;
+import dev.lonean.vexmineplus.server.ServerIntegration;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -36,9 +42,14 @@ public class MixinClientPacketListener {
         return EmojiRegistry.commandToShortcodes(command);
     }
 
+    @Inject(method = "handleLogin", at = @At("TAIL"))
+    private void vexmineplus$serverSession(ClientboundLoginPacket packet, CallbackInfo ci) {
+        ServerIntegration.onJoinGame();
+    }
+
     @Inject(
-        method = "handleRespawn",
-        at = @At(value = "INVOKE", target = VEXMINEPLUS_SAME_THREAD, shift = At.Shift.AFTER)
+            method = "handleRespawn",
+            at = @At(value = "INVOKE", target = VEXMINEPLUS_SAME_THREAD, shift = At.Shift.AFTER)
     )
     private void vexmineplus$respawnMoment(ClientboundRespawnPacket packet, CallbackInfo ci) {
         Moments.onRespawnPacket();
@@ -50,8 +61,8 @@ public class MixinClientPacketListener {
     }
 
     @Inject(
-        method = "handleMovePlayer",
-        at = @At(value = "INVOKE", target = VEXMINEPLUS_SAME_THREAD, shift = At.Shift.AFTER)
+            method = "handleMovePlayer",
+            at = @At(value = "INVOKE", target = VEXMINEPLUS_SAME_THREAD, shift = At.Shift.AFTER)
     )
     private void vexmineplus$positionSyncStarts(ClientboundPlayerPositionPacket packet, CallbackInfo ci) {
         WearerJumps.localSyncStarted();
@@ -63,8 +74,8 @@ public class MixinClientPacketListener {
     }
 
     @Inject(
-        method = "handleTeleportEntity",
-        at = @At(value = "INVOKE", target = VEXMINEPLUS_SAME_THREAD, shift = At.Shift.AFTER)
+            method = "handleTeleportEntity",
+            at = @At(value = "INVOKE", target = VEXMINEPLUS_SAME_THREAD, shift = At.Shift.AFTER)
     )
     private void vexmineplus$teleportBreaksRings(ClientboundTeleportEntityPacket packet, CallbackInfo ci) {
         WearerJumps.entityTeleported(packet);
@@ -74,32 +85,52 @@ public class MixinClientPacketListener {
     private void vexmineplus$appearBreaksRings(ClientboundAddEntityPacket packet, CallbackInfo ci) {
         WearerJumps.entityAppeared(packet.getId());
     }
+
+    @Inject(method = "handlePlayerInfoUpdate", at = @At("TAIL"))
+    private void vexmineplus$tabInfoUpdated(ClientboundPlayerInfoUpdatePacket packet, CallbackInfo ci) {
+        VexminePlusBadge.tabLayoutDirty = true;
+    }
+
+    @Inject(method = "handlePlayerInfoRemove", at = @At("TAIL"))
+    private void vexmineplus$tabInfoRemoved(ClientboundPlayerInfoRemovePacket packet, CallbackInfo ci) {
+        VexminePlusBadge.tabLayoutDirty = true;
+    }
+
+    @Inject(method = "handleSetPlayerTeamPacket", at = @At("TAIL"))
+    private void vexmineplus$tabTeamChanged(ClientboundSetPlayerTeamPacket packet, CallbackInfo ci) {
+        VexminePlusBadge.tabLayoutDirty = true;
+    }
 }
 //?} else {
-/*import net.minecraft.client.network.handler.ClientPlayNetworkHandler;
-import net.minecraft.network.packet.Packet;
+/*import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.packet.c2s.play.ChatMessageC2SPacket;
 import net.minecraft.network.packet.s2c.play.AddPlayerS2CPacket;
 import net.minecraft.network.packet.s2c.play.CustomPayloadS2CPacket;
 import net.minecraft.network.packet.s2c.play.EntityTeleportS2CPacket;
+import net.minecraft.network.packet.s2c.play.LoginS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerInfoS2CPacket;
 import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
 import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
+import net.minecraft.network.packet.s2c.play.TeamS2CPacket;
+import dev.lonean.vexmineplus.client.VexminePlusBadge;
 import dev.lonean.vexmineplus.client.cosmetics.moments.MomentChannel;
 import dev.lonean.vexmineplus.client.cosmetics.moments.Moments;
 import dev.lonean.vexmineplus.client.cosmetics.render.WearerJumps;
 import dev.lonean.vexmineplus.client.emoji.EmojiRegistry;
 import dev.lonean.vexmineplus.client.network.p2p.P2PSessionManager;
-import dev.lonean.vexmineplus.client.serverapi.VexmineClientServerApi;
+import dev.lonean.vexmineplus.server.ServerChannels;
+import dev.lonean.vexmineplus.server.ServerIntegration;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(ClientPlayNetworkHandler.class)
+@Mixin(ClientPacketListener.class)
 public class MixinClientPacketListener {
     @ModifyVariable(method = "sendPacket", at = @At("HEAD"), argsOnly = true, ordinal = 0)
-    private Packet vexmineplus$emojiChat(Packet packet) {
+    private Packet<?> vexmineplus$emojiChat(Packet<?> packet) {
         if (packet instanceof ChatMessageC2SPacket chat) {
             String message = chat.getMessage();
             String converted = message.startsWith("/") ? EmojiRegistry.commandToShortcodes(message) : EmojiRegistry.toShortcodes(message);
@@ -113,7 +144,7 @@ public class MixinClientPacketListener {
     @Inject(method = "closeWorld", at = @At("HEAD"))
     private void vexmineplus$onDisconnect(CallbackInfo ci) {
         P2PSessionManager.onClientDisconnected();
-        VexmineClientServerApi.reset();
+        ServerIntegration.onDisconnect();
         MomentChannel.reset();
     }
 
@@ -121,20 +152,25 @@ public class MixinClientPacketListener {
         method = "handleCustomPayload",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/BlockableEventLoop;)V",
+            target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/thread/BlockableEventLoop;)V",
             shift = At.Shift.AFTER
         )
     )
-    private void vexmineplus$vexmineClientServerApi(CustomPayloadS2CPacket packet, CallbackInfo ci) {
-        VexmineClientServerApi.onLegacyPayload(packet.getChannel(), packet.getData());
+    private void vexmineplus$serverChannels(CustomPayloadS2CPacket packet, CallbackInfo ci) {
+        ServerChannels.onLegacyPayload(packet.getChannel(), packet.getData());
         MomentChannel.onLegacyPayload(packet.getChannel(), packet.getData());
+    }
+
+    @Inject(method = "handleLogin", at = @At("TAIL"))
+    private void vexmineplus$serverSession(LoginS2CPacket packet, CallbackInfo ci) {
+        ServerIntegration.onJoinGame();
     }
 
     @Inject(
         method = "handlePlayerRespawn",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/BlockableEventLoop;)V",
+            target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/thread/BlockableEventLoop;)V",
             shift = At.Shift.AFTER
         )
     )
@@ -143,15 +179,16 @@ public class MixinClientPacketListener {
     }
 
     @Inject(method = "handlePlayerRespawn", at = @At("TAIL"))
-    private void vexmineplus$respawnBreaksRings(PlayerRespawnS2CPacket packet, CallbackInfo ci) {
+    private void vexmineplus$respawned(PlayerRespawnS2CPacket packet, CallbackInfo ci) {
         WearerJumps.localRespawned();
+        ServerChannels.onLegacyRespawn();
     }
 
     @Inject(
         method = "handlePlayerMove",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/BlockableEventLoop;)V",
+            target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/thread/BlockableEventLoop;)V",
             shift = At.Shift.AFTER
         )
     )
@@ -168,7 +205,7 @@ public class MixinClientPacketListener {
         method = "handleEntityTeleport",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/BlockableEventLoop;)V",
+            target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/thread/BlockableEventLoop;)V",
             shift = At.Shift.AFTER
         )
     )
@@ -179,6 +216,16 @@ public class MixinClientPacketListener {
     @Inject(method = "handleAddPlayer", at = @At("TAIL"))
     private void vexmineplus$appearBreaksRings(AddPlayerS2CPacket packet, CallbackInfo ci) {
         WearerJumps.entityAppeared(packet.getId());
+    }
+
+    @Inject(method = "handlePlayerInfo", at = @At("TAIL"))
+    private void vexmineplus$tabInfoUpdated(PlayerInfoS2CPacket packet, CallbackInfo ci) {
+        VexminePlusBadge.tabLayoutDirty = true;
+    }
+
+    @Inject(method = "handleTeam", at = @At("TAIL"))
+    private void vexmineplus$tabTeamChanged(TeamS2CPacket packet, CallbackInfo ci) {
+        VexminePlusBadge.tabLayoutDirty = true;
     }
 }
 *///?}

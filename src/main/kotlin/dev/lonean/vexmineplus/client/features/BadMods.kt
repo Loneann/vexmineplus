@@ -182,7 +182,9 @@ object BadMods {
         if (warnings.isEmpty()) return true
         return when (val screen = ClientPlatform.currentScreen()) {
             is VexminePlusLobbyScreen -> true
+
             is VexminePlusMainMenuScreen -> true
+
             is TitleScreen -> {
                 if (MainMenuReplacement.replacesTitleScreen()) return false
                 //? if > 1.8.9 {
@@ -192,6 +194,7 @@ object BadMods {
                 *///?}
                 true
             }
+
             else -> false
         }
     }

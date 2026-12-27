@@ -36,7 +36,7 @@ public class MixinCrashReport {
                 + "Additional note for players:" + "\n"
                 + "Please do not try to input this crash report into any AI systems for analysis or troubleshooting. "
                 + "It's far more effective to seek help from human support channels, such as our community forums or official help desks. "
-                + "Should you believe this crash is due to a Polyfrost mod, or " + VexminePlusConstants.NAME + " specifically, please reach out to our support team or community for assistance. "
+                + "Should you believe this crash is due to a Vexmine Client mod, or " + VexminePlusConstants.NAME + " specifically, please reach out to our support team or community for assistance. "
                 + "Our Discord server: " + VexminePlusConstants.DISCORD_URL + "\n";
     }
 }

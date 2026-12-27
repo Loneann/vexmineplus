@@ -5,8 +5,7 @@ import net.minecraft.client.gui.components.AbstractButton
 import net.minecraft.client.gui.components.AbstractWidget
 import dev.lonean.vexmineplus.client.gui.pausescreen.PauseText
 import dev.lonean.vexmineplus.client.utils.ClientPlatform
-import dev.lonean.vexmineplus.mixin.client.access.AbstractWidgetAccessor
-import dev.lonean.vexmineplus.mixin.client.access.TooltipAccessor
+import net.minecraft.client.gui.components.Tooltip
 //?}
 
 //? if >= 1.21.9 {
@@ -24,7 +23,7 @@ internal object WidgetPress {
             if (widget is AbstractButton) {
                 //? if >= 1.21.9 {
                 //~ if >= 26.4 '0, 0)' -> '0, 0, false)'
-                widget.onPress(KeyEvent(InputConstants.KEY_RETURN, 0, 0))
+                widget.onPress(KeyEvent(InputConstants.KEY_RETURN, 0, 0, false))
                 //?} else {
                 /*widget.onPress()
                 *///?}
@@ -44,9 +43,9 @@ internal object WidgetPress {
     }
 
     fun tooltip(widget: AbstractWidget): String? {
-        val tooltip = (widget as AbstractWidgetAccessor).`vexmineplus$tooltip`().get() ?: return null
-        //~ if >= 26.4 'PauseText.of((tooltip as TooltipAccessor).`vexmineplus$message`())' -> '(tooltip as TooltipAccessor).`vexmineplus$messages`().firstOrNull()?.let(PauseText::of)'
-        return PauseText.of((tooltip as TooltipAccessor).`vexmineplus$message`())
+        val tooltip = widget.tooltip.get() ?: return null
+        //~ if >= 26.4 'PauseText.of(tooltip.message)' -> 'tooltip.messages.firstOrNull()?.let(PauseText::of)'
+        return tooltip.messages.firstOrNull()?.let(PauseText::of)
     }
 }
 //?}

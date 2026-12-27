@@ -2,12 +2,13 @@ package dev.lonean.vexmineplus.mixin.client;
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.Minecraft;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.server.integrated.IntegratedServer;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.world.WorldSettings;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import dev.lonean.vexmineplus.mixin.client.access.MinecraftServerAccessor;
+import net.minecraft.server.MinecraftServer;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -27,11 +28,11 @@ public class MixinMinecraftStartGame {
     private IntegratedServer server;
 
     @Unique
-    private Thread vexmineplus$stoppingServer;
+    private @Nullable Thread vexmineplus$stoppingServer;
 
-    @Inject(method = "setWorld(Lnet/minecraft/client/world/ClientWorld;Ljava/lang/String;)V", at = @At("HEAD"))
-    private void vexmineplus$rememberStoppingServer(ClientWorld world, String message, CallbackInfo ci) {
-        if (world == null && server != null) vexmineplus$stoppingServer = ((MinecraftServerAccessor) server).vexmineplus$getThread();
+    @Inject(method = "setWorld(Lnet/minecraft/client/multiplayer/ClientLevel;Ljava/lang/String;)V", at = @At("HEAD"))
+    private void vexmineplus$rememberStoppingServer(@Nullable ClientLevel world, String message, CallbackInfo ci) {
+        if (world == null && server != null) vexmineplus$stoppingServer = server.thread;
     }
 
     @Inject(method = "startGame(Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/WorldSettings;)V", at = @At("HEAD"))

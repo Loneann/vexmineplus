@@ -4,11 +4,7 @@ enum class CapeProvider(val id: String, val displayName: String) {
     VEXMINEPLUS("vexmineplus", "VexminePlus"),
     VEXMINE_CAPES("vexmine-capes", "Vexmine Capes"),
     MOJANG("mojang", "Minecraft"),
-    OPTIFINE("optifine", "OptiFine"),
-    MINECRAFT_CAPES("minecraftcapes", "MinecraftCapes"),
-    COSMETICA("cosmetica", "Cosmetica"),
-    WYNNTILS("wynntils", "Wynntils"),
-    OTHER("other", "Other cape mods");
+    WYNNTILS("wynntils", "Wynntils");
 
     companion object {
         fun of(id: String?): CapeProvider? = entries.firstOrNull { it.id == id }

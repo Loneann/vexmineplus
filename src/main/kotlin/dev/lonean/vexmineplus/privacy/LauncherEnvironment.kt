@@ -11,6 +11,7 @@ import java.util.concurrent.TimeUnit
 
 object LauncherEnvironment {
     private const val BRAND_PROPERTY = "minecraft.launcher.brand"
+
     // VexmineClient sets this through ${launcher_name} (vexmine_mc/src/arguments.rs)
     private const val BRAND = "VexmineClient"
 
@@ -44,7 +45,7 @@ object LauncherEnvironment {
         Executors.newSingleThreadScheduledExecutor { task ->
             Thread(task, "VexminePlus-LauncherTerms").apply { isDaemon = true }
         }.scheduleWithFixedDelay(
-            { runCatching { refreshAcceptedTerms() } },
+            { val _ = runCatching { refreshAcceptedTerms() } },
             TERMS_POLL_SECONDS, TERMS_POLL_SECONDS, TimeUnit.SECONDS,
         )
         Unit

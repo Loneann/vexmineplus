@@ -1,7 +1,7 @@
 package dev.lonean.vexmineplus.compat.distanthorizons
 
 //? if dh {
-import com.seibel.distanthorizons.api.interfaces.IDhApiUnsafeWrapper
+/*import com.seibel.distanthorizons.api.interfaces.IDhApiUnsafeWrapper
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.world.level.Level
 import dev.lonean.vexmineplus.client.lobby.LOBBY_LOGGER
@@ -81,4 +81,4 @@ object DhLobbyGuard : LobbyListener {
         }
     }
 }
-//?}
+*///?}

@@ -5,7 +5,6 @@ import dev.lonean.vexmineplus.client.cosmetics.BillingService
 import dev.lonean.vexmineplus.client.cosmetics.CosmeticService
 import dev.lonean.vexmineplus.client.cosmetics.MojangCape
 import dev.lonean.vexmineplus.client.cosmetics.capes.CapeProvider
-import dev.lonean.vexmineplus.client.cosmetics.capes.OwnedCape
 import dev.lonean.vexmineplus.client.cosmetics.colors.ColorSaveException
 import dev.lonean.vexmineplus.client.cosmetics.outfits.OutfitInfo
 import dev.lonean.vexmineplus.client.cosmetics.outfits.PlayerSkinInfo
@@ -65,7 +64,7 @@ internal fun CosmeticStoreInfo.uiVariants(): List<CosmeticVariantUi> {
     val byLabel = LinkedHashMap<String, CosmeticVariantUi>()
     for (variant in variantList.sortedBy { it.variantOrder }) {
         val label = variant.variantName ?: name
-        byLabel.getOrPut(label) { CosmeticVariantUi(variant.id, label) }
+        val _ = byLabel.getOrPut(label) { CosmeticVariantUi(variant.id, label) }
     }
     return byLabel.values.toList()
 }
@@ -196,10 +195,6 @@ internal sealed interface WardrobeEntry {
 
     data class ModCape(val provider: CapeProvider) : WardrobeEntry {
         override val key: String get() = "cape-mod-${provider.id}"
-    }
-
-    data class SourceCape(val cape: OwnedCape) : WardrobeEntry {
-        override val key: String get() = "cape-${cape.provider.id}-${cape.id}"
     }
 
     data class Bundle(val bundle: BundleInfo) : WardrobeEntry {

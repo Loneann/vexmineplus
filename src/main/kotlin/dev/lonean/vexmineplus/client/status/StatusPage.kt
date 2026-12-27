@@ -43,6 +43,7 @@ internal inline fun backendUp(answer: Int?, internetReachable: () -> Boolean): B
  */
 object StatusPage {
     private const val POLL_INTERVAL_MS = 5 * 60 * 1000L
+
     /** How often to look again while the server is down, so the warning goes away by itself */
     private const val RECHECK_WHILE_DOWN_MS = 60 * 1000L
     private const val PROBE_TIMEOUT_MS = 8_000L
@@ -105,6 +106,7 @@ object StatusPage {
             !current.operational -> notify {
                 Notifications.error(TITLE, "Vexmine+ can't be reached right now, so friends, parties and cosmetics may not work. VexminePlus keeps trying.")
             }
+
             previous != null -> notify { Notifications.success(TITLE, "Vexmine+ is working again.") }
         }
     }

@@ -1,5 +1,6 @@
 package dev.lonean.vexmineplus.mixin.client;
 
+import org.polyfrost.lint.annotations.AllowInjector;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.mojang.text2speech.Narrator;
 import net.minecraft.client.GameNarrator;
@@ -21,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(GameNarrator.class)
 public class MixinGameNarrator {
     @Unique
-    private static final Logger VEXMINEPLUS_LOGGER = LoggerFactory.getLogger("vexmineplus/narrator");
+    private static final Logger VEXMINEPLUS$LOGGER = LoggerFactory.getLogger("vexmineplus/narrator");
 
     @Shadow
     @Final
@@ -32,7 +33,7 @@ public class MixinGameNarrator {
         if (!VexminePlusConfig.getDisableNarratorWhileMuted()) return false;
         Options options = Minecraft.getInstance().options;
         return options != null
-            && (options.getSoundSourceVolume(SoundSource.MASTER) <= 0f || options.getSoundSourceVolume(SoundSource.VOICE) <= 0f);
+                && (options.getSoundSourceVolume(SoundSource.MASTER) <= 0f || options.getSoundSourceVolume(SoundSource.VOICE) <= 0f);
     }
 
     @ModifyReturnValue(method = "getStatus", at = @At("RETURN"))
@@ -45,10 +46,11 @@ public class MixinGameNarrator {
         return original && !vexmineplus$isMuted();
     }
 
+    @AllowInjector.CancellableInject(reason = "Vanilla's whole failure dialog is replaced with a log line")
     @Inject(method = "checkStatus", at = @At("HEAD"), cancellable = true)
     private void vexmineplus$skipNarratorFailureDialog(boolean requiredActive, CallbackInfo ci) {
         if (requiredActive && !narrator.active()) {
-            VEXMINEPLUS_LOGGER.warn("Text-to-speech library failed to initialize; narrator is unavailable");
+            VEXMINEPLUS$LOGGER.warn("Text-to-speech library failed to initialize; narrator is unavailable");
         }
         ci.cancel();
     }

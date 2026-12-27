@@ -10,6 +10,7 @@ import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import dev.lonean.vexmineplus.client.privacy.RichTextPrivacy;
 import dev.lonean.vexmineplus.client.privacy.UnblockedTranslationsAccess;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -29,7 +30,7 @@ public class MixinClientLanguage implements UnblockedTranslationsAccess {
     private Map<String, String> vexmineplus$unblockedTranslations = Map.of();
 
     @Override
-    public String vexmineplus$unblockedTranslation(String key) {
+    public @Nullable String vexmineplus$unblockedTranslation(String key) {
         return vexmineplus$unblockedTranslations.get(key);
     }
 

@@ -1,8 +1,6 @@
 package dev.lonean.vexmineplus.mixin.client.lobby;
 
 //? if > 1.8.9 {
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.LoadingOverlay;
 import net.minecraft.client.gui.screens.Screen;
@@ -11,6 +9,7 @@ import dev.lonean.vexmineplus.client.lobby.LobbyScene;
 import dev.lonean.vexmineplus.client.lobby.StartupOverlay;
 import dev.lonean.vexmineplus.client.utils.ClientPlatform;
 import org.spongepowered.asm.mixin.Final;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -52,33 +51,29 @@ public class MixinLoadingOverlay {
     private boolean vexmineplus$branded;
 
     @Unique
-    private StartupOverlay.ReloadState vexmineplus$reloadState;
+    private StartupOverlay.@Nullable ReloadState vexmineplus$reloadState;
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void vexmineplus$claimInitialLoad(CallbackInfo ci) {
-        LobbyScene.noteReload(reload::isDone);
-        vexmineplus$branded = StartupOverlay.begin(fadeIn, minecraft.isGameLoadFinished());
+        boolean loaded = minecraft.isGameLoadFinished();
+        vexmineplus$branded = StartupOverlay.begin(fadeIn, loaded);
         if (!vexmineplus$branded && StartupOverlay.ownsReload(fadeIn)) vexmineplus$reloadState = new StartupOverlay.ReloadState();
+        if (!loaded || vexmineplus$reloadState != null) LobbyScene.noteReload(reload::isDone);
     }
 
     //? if >= 26.4 {
-    /*@WrapMethod(method = "extractRenderState")
-    private void vexmineplus$drawReload(GuiGraphicsExtractor graphics, Operation<Void> original) {
+    @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
+    private void vexmineplus$drawReload(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         float partial = graphics.partialTicks();
-    *///?} elif >= 26.1 {
-    @WrapMethod(method = "extractRenderState")
-    private void vexmineplus$drawReload(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, Operation<Void> original) {
-    //?} else {
-    /*@WrapMethod(method = "render")
-    private void vexmineplus$drawReload(GuiGraphics graphics, int mouseX, int mouseY, float partial, Operation<Void> original) {
+    //?} elif >= 26.1 {
+    /*@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
+    private void vexmineplus$drawReload(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, CallbackInfo ci) {
+    *///?} else {
+    /*@Inject(method = "render", at = @At("HEAD"), cancellable = true)
+    private void vexmineplus$drawReload(GuiGraphics graphics, int mouseX, int mouseY, float partial, CallbackInfo ci) {
     *///?}
-        if (vexmineplus$reloadState == null) {
-            //? if >= 26.4 {
-            /*original.call(graphics);
-            *///?} else
-            original.call(graphics, mouseX, mouseY, partial);
-            return;
-        }
+        if (vexmineplus$reloadState == null) return;
+        ci.cancel();
         vexmineplus$finishReload(graphics.guiWidth(), graphics.guiHeight());
         if (StartupOverlay.reloadFrame(minecraft, graphics, partial, vexmineplus$reloadState, reload.getActualProgress(), fadeOutStart > -1L)) {
             vexmineplus$close();
@@ -86,31 +81,37 @@ public class MixinLoadingOverlay {
     }
 
     //? if >= 26.4 {
-    /*@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
     private void vexmineplus$drawStartup(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         float partial = graphics.partialTicks();
-    *///?} elif >= 26.1 {
-    @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
+    //?} elif >= 26.1 {
+    /*@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
     private void vexmineplus$drawStartup(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, CallbackInfo ci) {
-    //?} else {
+    *///?} else {
     /*@Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void vexmineplus$drawStartup(GuiGraphics graphics, int mouseX, int mouseY, float partial, CallbackInfo ci) {
     *///?}
-        if (!vexmineplus$branded) return;
-        //? if >= 26.1 {
-        boolean vexmineplus$visible = graphics.getClass() == GuiGraphicsExtractor.class;
-        //?} else {
-        /*boolean vexmineplus$visible = graphics.getClass() == GuiGraphics.class;
-        *///?}
-        if (!vexmineplus$visible) {
-            vexmineplus$branded = false;
-            StartupOverlay.abandon(reload.done());
-            return;
-        }
+        if (!vexmineplus$takesFrame(graphics)) return;
         ci.cancel();
         //? if < 1.21.10
         /*vexmineplus$finishReload(graphics.guiWidth(), graphics.guiHeight());*/
         StartupOverlay.frame(minecraft, graphics, partial, reload.getActualProgress(), fadeOutStart > -1L);
+    }
+
+    @Unique
+    private boolean vexmineplus$takesFrame(Object graphics) {
+        if (!vexmineplus$branded) return false;
+        //? if >= 26.1 {
+        boolean visible = graphics.getClass() == GuiGraphicsExtractor.class;
+        //?} else {
+        /*boolean visible = graphics.getClass() == GuiGraphics.class;
+        *///?}
+        if (!visible) {
+            vexmineplus$branded = false;
+            StartupOverlay.abandon(reload.done());
+            return false;
+        }
+        return true;
     }
 
     @Unique
@@ -132,6 +133,8 @@ public class MixinLoadingOverlay {
         *///?}
     }
 
+    // the overlay is matched by identity
+    @SuppressWarnings("ReferenceEquality")
     @Unique
     private void vexmineplus$close() {
         //? if >= 26.2 {

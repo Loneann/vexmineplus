@@ -92,7 +92,7 @@ private fun controllerOf(state: Any): EmoteController? =
     (state as? AvatarEmoteRenderAccess)?.`vexmineplus$boundEmoteController`()?.takeIf { it.isActive }
 //?}
 //?} else {
-/*import net.minecraft.client.entity.living.player.ClientPlayerEntity
+/*import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.client.render.entity.PlayerRenderer
 import net.minecraft.client.render.entity.layer.EntityRenderLayer
 import org.joml.Matrix4f
@@ -104,12 +104,12 @@ import dev.lonean.vexmineplus.client.render.PoseStack
 import dev.lonean.vexmineplus.client.render.VertexConsumer
 import dev.lonean.vexmineplus.compat.OverflowAnimationsCompat
 
-class EmotePropLayer(private val renderer: PlayerRenderer) : EntityRenderLayer<ClientPlayerEntity> {
+class EmotePropLayer(private val renderer: PlayerRenderer) : EntityRenderLayer<AbstractClientPlayer> {
     private val correction = Matrix4f()
     private val pose = PoseStack()
 
     override fun render(
-        player: ClientPlayerEntity,
+        player: AbstractClientPlayer,
         walkAnimationProgress: Float,
         walkAnimationSpeed: Float,
         tickDelta: Float,
@@ -122,7 +122,7 @@ class EmotePropLayer(private val renderer: PlayerRenderer) : EntityRenderLayer<C
         val controller = (player as PlayerEmotesAccess).`vexmineplus$emoteController`().takeIf { it.isActive } ?: return
         val draw = controller.props() ?: return
         val model = renderer.getModel()
-        val root = (model as PlayerModelRootAccess).`vexmineplus$root`()
+        val root = model.`vexmineplus$root`()
         val sneak = if (model.sneaking && !OverflowAnimationsCompat.dropsSneakOffset()) SNEAK_OFFSET else 0f
         val rootScale = root as ModelPartScaleAccess
         val inverseRoot = Matrix4f().translation(root.x / PIXELS, root.y / PIXELS, root.z / PIXELS)

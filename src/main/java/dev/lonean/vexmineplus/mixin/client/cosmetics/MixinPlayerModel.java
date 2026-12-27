@@ -30,7 +30,6 @@ import dev.lonean.vexmineplus.client.cosmetics.access.AvatarEmoteRenderAccess;
 /*import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import dev.lonean.vexmineplus.client.cosmetics.access.PlayerEmotesAccess;
 import dev.lonean.vexmineplus.client.cosmetics.access.PlayerModelRootAccess;
 import org.spongepowered.asm.mixin.Unique;
 *///?}
@@ -43,6 +42,8 @@ public class MixinPlayerModel
 
     //? if < 1.21.4 {
     /*@Unique
+    // the constructor injector below always sets it
+    @SuppressWarnings("NullAway")
     private ModelPart vexmineplus$root;
 
     @Inject(method = "<init>", at = @At("RETURN"))
@@ -65,7 +66,7 @@ public class MixinPlayerModel
 
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("RETURN"))
     private void vexmineplus$tiltHerobrine(LivingEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float yRot, float xRot, CallbackInfo ci) {
-        PlayerModel model = (PlayerModel) (Object) this;
+        PlayerModel<?> model = (PlayerModel<?>) (Object) this;
         float tilt = entity == null ? 0f : LobbyHerobrine.tilt(entity.getId());
         if (tilt == 0f && !vexmineplus$tilted) return;
         vexmineplus$tilted = tilt != 0f;
@@ -88,23 +89,21 @@ public class MixinPlayerModel
     //?} else {
     /*@Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("RETURN"))
     private void vexmineplus$applyEmote(LivingEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float yRot, float xRot, CallbackInfo ci) {
-        PauseAvatar.breathe((PlayerModel) (Object) this, entity);
-        if (!(entity instanceof AbstractClientPlayer player) || !(player instanceof PlayerEmotesAccess playerAccess))
-            return;
+    PauseAvatar.breathe((PlayerModel) (Object) this, entity);
+    if (!(entity instanceof AbstractClientPlayer player))
+    return;
 
-        EmoteController controller = playerAccess.vexmineplus$emoteController();
-        if (!controller.isActive())
-            return;
+    EmoteController controller = player.vexmineplus$emoteController();
+    if (!controller.isActive())
+    return;
 
-        PlayerModel model = (PlayerModel) (Object) this;
-        controller.applyToModel(model, PlayerRenderContext.Companion.from(player, 0f, limbSwingAmount, ageInTicks));
-        return;
+    // the player check above pins the model's entity type
+    @SuppressWarnings("unchecked")
+    PlayerModel<AbstractClientPlayer> model = (PlayerModel<AbstractClientPlayer>) (Object) this;
+    controller.applyToModel(model, PlayerRenderContext.Companion.from(player, 0f, limbSwingAmount, ageInTicks));
     *///?}
         //? if >= 1.21.4 {
-        if (!(state instanceof AvatarEmoteRenderAccess renderAccess))
-            return;
-
-        EmoteController controller = renderAccess.vexmineplus$boundEmoteController();
+        EmoteController controller = state.vexmineplus$boundEmoteController();
         if (!controller.isActive())
             return;
 
@@ -116,12 +115,13 @@ public class MixinPlayerModel
 //?} else {
 /*import net.minecraft.client.render.model.ModelPart;
 import net.minecraft.client.render.model.entity.HumanoidModel;
-import net.minecraft.entity.Entity;
+import net.minecraft.world.entity.Entity;
 import dev.lonean.vexmineplus.client.cosmetics.access.ModelPartScaleAccess;
 import dev.lonean.vexmineplus.client.cosmetics.access.PlayerModelRootAccess;
 import dev.lonean.vexmineplus.client.emotes.playback.EmotePoser;
 import dev.lonean.vexmineplus.client.gui.pausescreen.PauseAvatar;
 import dev.lonean.vexmineplus.client.lobby.LobbyHerobrine;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -140,10 +140,10 @@ public abstract class MixinPlayerModel implements PlayerModelRootAccess {
     @Shadow public ModelPart leftLeg;
 
     @Unique
-    private ModelPart vexmineplus$root;
+    private @Nullable ModelPart vexmineplus$root;
 
     @Unique
-    private float[] vexmineplus$pivots;
+    private float @Nullable [] vexmineplus$pivots;
 
     @Unique
     private boolean vexmineplus$posed;
@@ -158,22 +158,28 @@ public abstract class MixinPlayerModel implements PlayerModelRootAccess {
 
     @Override
     public ModelPart vexmineplus$root() {
-        if (vexmineplus$root == null) {
+        ModelPart root = vexmineplus$root;
+        if (root == null) {
             HumanoidModel model = (HumanoidModel) (Object) this;
-            vexmineplus$root = new ModelPart(model);
-            model.parts.remove(vexmineplus$root);
+            root = new ModelPart(model);
+            model.parts.remove(root);
+            vexmineplus$root = root;
         }
-        return vexmineplus$root;
+        return root;
     }
 
     @Override
+    // model parts are matched by identity
+    @SuppressWarnings("ReferenceEquality")
     public void vexmineplus$resetPart(ModelPart part) {
+        float[] pivots = vexmineplus$pivots;
+        if (pivots == null) return;
         ModelPart[] parts = vexmineplus$parts();
         for (int i = 0; i < parts.length; i++) {
             if (parts[i] == part) {
-                part.x = vexmineplus$pivots[i * 3];
-                part.y = vexmineplus$pivots[i * 3 + 1];
-                part.z = vexmineplus$pivots[i * 3 + 2];
+                part.x = pivots[i * 3];
+                part.y = pivots[i * 3 + 1];
+                part.z = pivots[i * 3 + 2];
                 part.rotationX = part.rotationY = part.rotationZ = 0f;
                 ((ModelPartScaleAccess) part).vexmineplus$setScale(1f, 1f, 1f);
                 return;
@@ -187,6 +193,8 @@ public abstract class MixinPlayerModel implements PlayerModelRootAccess {
     }
 
     @Override
+    // model parts are matched by identity
+    @SuppressWarnings("ReferenceEquality")
     public void vexmineplus$copyRest(ModelPart part, float[] out) {
         ModelPart[] parts = vexmineplus$parts();
         for (int i = 0; i < parts.length; i++) {
@@ -238,7 +246,7 @@ public abstract class MixinPlayerModel implements PlayerModelRootAccess {
 
     @Inject(method = "setupAnimation", at = @At("RETURN"))
     private void vexmineplus$tiltHerobrine(float walkAnimationProgress, float walkAnimationSpeed, float bob, float yaw, float pitch, float scale, Entity entity, CallbackInfo ci) {
-        float tilt = entity == null ? 0f : LobbyHerobrine.tilt(entity.getNetworkId());
+        float tilt = entity == null ? 0f : LobbyHerobrine.tilt(entity.getId());
         if (tilt == 0f && !vexmineplus$tilted) return;
         vexmineplus$tilted = tilt != 0f;
         head.rotationZ = tilt;

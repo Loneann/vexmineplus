@@ -8,7 +8,6 @@ class CapeCache {
     private val target = CapeTarget()
     private var namespace: String? = null
     private var generation = -1
-    private var computedAt = 0L
 
     @Volatile
     var look: CapeLook = CapeLook.Below
@@ -22,13 +21,11 @@ class CapeCache {
     var resolved = false
         private set
 
+    /** Whether the cape showing was put there by a mod VexminePlus doesn't know. */
+    val fromAnotherMod: Boolean get() = winner == null && look === CapeLook.Below && namespace != null
+
     fun resolve(id: UUID, name: String?, belowNamespace: String?, vanilla: VanillaCapeLookup): CapeLook {
-        val now = System.nanoTime()
-        if (resolved && generation == CapeResolver.generation && now - computedAt < REFRESH_NANOS &&
-            belowNamespace == namespace && id == target.id
-        ) {
-            return look
-        }
+        if (resolved && !live() && generation == CapeResolver.generation && belowNamespace == namespace && id == target.id) return look
         target.id = id
         target.name = name
         target.local = CapeResolver.isLocal(id)
@@ -36,18 +33,16 @@ class CapeCache {
         target.belowCape = belowNamespace != null
         namespace = belowNamespace
         generation = CapeResolver.generation
-        computedAt = now
         CapeResolver.decide(target, vanilla, this)
         resolved = true
         return look
     }
 
+    // Vexmine Capes animates its capes by switching textures, one per frame.
+    private fun live(): Boolean = winner == CapeProvider.VEXMINE_CAPES && look is CapeLook.Texture
+
     internal fun settle(provider: CapeProvider?, result: CapeLook) {
         winner = provider
         look = result
-    }
-
-    private companion object {
-        const val REFRESH_NANOS = 100_000_000L
     }
 }

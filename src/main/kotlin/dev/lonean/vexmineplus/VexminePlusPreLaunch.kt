@@ -7,11 +7,10 @@ import dev.lonean.vexmineplus.compat.ModConfigDefaults
 import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint
 //?}
 
-class VexminePlusPreLaunch
 //? if fabric || ornithe {
-    : PreLaunchEntrypoint
-//?}
-{
+class VexminePlusPreLaunch : PreLaunchEntrypoint {
+//?} else
+/*class VexminePlusPreLaunch {*/
 
     //? if fabric || ornithe {
     override
@@ -21,5 +20,4 @@ class VexminePlusPreLaunch
         VexminePlusSentry.initialize()
         ModConfigDefaults.apply()
     }
-
 }

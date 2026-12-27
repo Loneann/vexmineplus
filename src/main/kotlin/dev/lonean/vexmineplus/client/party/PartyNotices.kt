@@ -10,19 +10,19 @@ import dev.lonean.vexmineplus.client.social.SocialOverlay
 import dev.lonean.vexmineplus.client.utils.ClientPlatform
 
 internal object PartyNotices {
-    const val INVITE_MS = 30_000f
-    const val MOVE_MS = 60_000f
+    const val INVITE_MS = 30_000L
+    const val MOVE_MS = 60_000L
 
     fun send(
         message: String,
-        duration: Float,
+        durationMillis: Long,
         join: String,
         onJoin: () -> Unit,
         dismiss: String? = null,
         onDismiss: () -> Unit = {},
     ): Notification {
         val builder = Notifications.builder("VexminePlus", message)
-            .duration(duration)
+            .duration(durationMillis)
             .action(NotificationAction(join, primary = true, onClick = { ClientPlatform.runOnMain(onJoin) }))
         if (dismiss != null) builder.action(NotificationAction(dismiss, onClick = { ClientPlatform.runOnMain(onDismiss) }))
         return builder.send()

@@ -1,7 +1,7 @@
 package dev.lonean.vexmineplus.mixin.client;
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.render.TextRenderer;
+/*import net.minecraft.client.gui.Font;
 import dev.lonean.vexmineplus.client.VexminePlusBadge;
 import dev.lonean.vexmineplus.client.emoji.EmojiFont;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(TextRenderer.class)
+@Mixin(Font.class)
 public abstract class MixinEmojiTextRenderer {
     @Shadow private float x;
     @Shadow private float y;
@@ -42,7 +42,7 @@ public abstract class MixinEmojiTextRenderer {
         cir.setReturnValue(EmojiFont.LEGACY_ADVANCE);
     }
 
-    @Inject(method = "getWidth(C)I", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "width(C)I", at = @At("HEAD"), cancellable = true)
     private void vexmineplus$emojiWidth(char chr, CallbackInfoReturnable<Integer> cir) {
         if (chr == VexminePlusBadge.LEGACY_CHAR) cir.setReturnValue(VexminePlusBadge.LEGACY_CHAR_ADVANCE);
         else if (chr == VexminePlusBadge.LEGACY_GAP) cir.setReturnValue(VexminePlusBadge.LEGACY_GAP_ADVANCE);

@@ -96,9 +96,15 @@ Every release is on [GitHub Releases](https://github.com/Loneann/vexmineplus/rel
 
 ## Building
 
+Gradle has to run on JDK 25; the 1.21 builds also need JDK 21 installed. The build uses Polyfrost's [polyfrost-gradle](https://github.com/Polyfrost/polyfrost-gradle) plugin, with its settings under `lonean.*` instead of `polyfrost.*`.
+
 ```
 ./gradlew ":26.4-fabric:build"
+./gradlew polyCheck   # the checks CI runs, for the active version
+./gradlew polyFix     # fixes what it can, such as formatting
 ```
+
+`-Plonean.beta=true` (or `LONEAN_BETA=true`) makes a tester build, which uses the staging backend.
 
 World hosting, party voice and crash reports use services whose keys are not in the source. Pass them at build time, or the jar builds with those features off:
 
@@ -111,7 +117,7 @@ World hosting, party voice and crash reports use services whose keys are not in 
 | `vexmineplus.eos.production.clientId` | `VEXMINEPLUS_EOS_PRODUCTION_CLIENT_ID` |
 | `vexmineplus.eos.production.clientSecret` | `VEXMINEPLUS_EOS_PRODUCTION_CLIENT_SECRET` |
 
-Use `testing` instead of `production` for a second Epic Online Services app used by tester builds and the staging backend.
+Use `testing` instead of `production` for a second Epic Online Services app used by tester builds and the staging backend. The values end up in `vexmineplus-secrets.properties` inside the jar.
 
 The web addresses VexminePlus uses are in `src/main/kotlin/dev/lonean/vexmineplus/Endpoints.kt`. Some still point at Polyfrost while Lonean's own servers are set up; they are marked `TEMPORARY` there.
 
