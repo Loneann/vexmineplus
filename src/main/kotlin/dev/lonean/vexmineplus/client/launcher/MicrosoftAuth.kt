@@ -50,15 +50,12 @@ import dev.lonean.vexmineplus.client.utils.runSuspendCatching
 object MicrosoftAuth {
     private val LOGGER = LogManager.getLogger("VexminePlus/Accounts")
 
-    /** Lonean's own Azure app. It can sign in to Minecraft only once Mojang approves it */
-    @Suppress("unused") // kept ready for the switch described at CLIENT_ID
-    private const val LONEAN_CLIENT_ID = "4258ba73-421a-47cc-85cd-0908bf10c034"
-
     /**
-     * TEMPORARY: Polyfrost's approved app stays in use until Mojang approves Lonean's, the same as
-     * VexmineClient's `MICROSOFT_CLIENT_ID`; then set this to [LONEAN_CLIENT_ID]
+     * Lonean's Azure app ("Vexmine Client"), on Mojang's Minecraft API allow list. It is
+     * VexmineClient's `MICROSOFT_CLIENT_ID` too, which matters: Microsoft refresh tokens only work
+     * with the app that issued them, and VexminePlus renews the accounts the launcher saved
      */
-    private const val CLIENT_ID = "9419b7ee-1448-4d1b-b52a-550d8f36ab56"
+    private const val CLIENT_ID = "4258ba73-421a-47cc-85cd-0908bf10c034"
     private const val SCOPES = "XboxLive.SignIn XboxLive.offline_access"
     private const val AUTHORIZE_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize"
     private const val TOKEN_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token"

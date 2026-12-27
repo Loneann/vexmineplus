@@ -46,6 +46,7 @@ Brings in Polyfrost's PolyPlus 2.6.9 to 2.8.0.
 
 ### Fixed
 
+- Switching to or renewing an account saved by Vexmine Client works again. VexminePlus now signs in with Vexmine Client's own Microsoft app, as the launcher has since 2.15.1. Accounts you added in game with VexminePlus 1.0 need to sign in once more
 - Your Minecraft cape no longer covers capes from other cape mods
 - Player heads show your new skin right after you change it, including in the Tab player list
 - VexminePlus no longer reconnects and refetches everything every second when the Vexmine+ server keeps dropping the connection
