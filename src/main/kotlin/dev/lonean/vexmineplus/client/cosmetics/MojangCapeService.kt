@@ -219,7 +219,10 @@ object MojangCapeService {
             response.body<ProfileResponse>().capes.map { it.toCape() }
         }
         val capes = result.getOrElse { error ->
-            LOGGER.warn("Minecraft cape request failed", error)
+            // Ours say what went wrong in words (an expired login, no Java
+            // profile, rate limits), so the stack trace adds nothing
+            if (error is MojangCapeException) LOGGER.warn("Minecraft cape request failed: {}", error.message)
+            else LOGGER.warn("Minecraft cape request failed", error)
             if (state !is MojangCapeState.Loaded) state = MojangCapeState.Unavailable(failureMessage(error))
             return result
         }

@@ -11,6 +11,7 @@ import dev.lonean.vexmineplus.client.cosmetics.CosmeticSync
 import dev.lonean.vexmineplus.client.cosmetics.EmoteRevision
 import dev.lonean.vexmineplus.client.emotes.EmoteApi
 import dev.lonean.vexmineplus.client.network.http.SharedEmoteApi
+import dev.lonean.vexmineplus.client.network.http.isSignInBlocked
 import dev.lonean.vexmineplus.client.network.http.responses.EmoteDefinition
 import dev.lonean.vexmineplus.client.network.http.responses.EmoteAnchor
 import dev.lonean.vexmineplus.client.network.http.responses.SharedEmote
@@ -304,7 +305,11 @@ object DuoEmoteState {
                     privacyBackoffMs = PRIVACY_RETRY_MIN_MS
                 }
                 .onFailure {
-                    if (privacyBackoffMs == PRIVACY_RETRY_MIN_MS) LOGGER.warn("Couldn't load the duo emote request setting", it)
+                    if (privacyBackoffMs == PRIVACY_RETRY_MIN_MS) {
+                        // The sign-in already says once why it is waiting
+                        if (it.isSignInBlocked()) LOGGER.debug("Couldn't load the duo emote request setting: {}", it.toString())
+                        else LOGGER.warn("Couldn't load the duo emote request setting", it)
+                    }
                     privacyRetryAt = System.currentTimeMillis() + privacyBackoffMs
                     privacyBackoffMs = (privacyBackoffMs * 2).coerceAtMost(PRIVACY_RETRY_MAX_MS)
                     privacyRequested = false
