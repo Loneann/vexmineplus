@@ -9,6 +9,8 @@ VexminePlus is a fork of Polyfrost's PolyPlus. 1.0.0 is based on PolyPlus 2.6.8,
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-29
+
 ### Changed
 
 - When the Minecraft login has run out, failed cape and duo emote requests write one line to the game log instead of a full error trace
