@@ -9,6 +9,20 @@ VexminePlus is a fork of Polyfrost's PolyPlus. 1.0.0 is based on PolyPlus 2.6.8,
 
 ## [Unreleased]
 
+### Added
+
+- Buttons on the V1 main menu that open your replays from Keyframe, Flashback or Replay Mod
+- A Party setting to turn off the notification you get when your party leader switches servers or hosts a world
+
+### Changed
+
+- Lobby music always fades out while the game is in the background. The setting for it is gone
+
+### Fixed
+
+- Players no longer disappear behind their own translucent cosmetics and emotes on 1.8.9 with Argentum
+- Other mods' message screens stay as they are, so the game no longer gets stuck on "Switching mods. One moment." after Hotwire leaves a world or server
+
 ## [1.1.1] - 2026-12-29
 
 ### Changed

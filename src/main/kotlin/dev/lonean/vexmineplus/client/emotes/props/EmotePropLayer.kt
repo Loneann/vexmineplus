@@ -100,12 +100,12 @@ import dev.lonean.vexmineplus.client.cosmetics.access.ModelPartScaleAccess
 import dev.lonean.vexmineplus.client.cosmetics.access.PlayerEmotesAccess
 import dev.lonean.vexmineplus.client.cosmetics.access.PlayerModelRootAccess
 import dev.lonean.vexmineplus.client.cosmetics.assets.RemoteTextures
+import dev.lonean.vexmineplus.client.render.LegacySeeThrough
 import dev.lonean.vexmineplus.client.render.PoseStack
 import dev.lonean.vexmineplus.client.render.VertexConsumer
 import dev.lonean.vexmineplus.compat.OverflowAnimationsCompat
 
 class EmotePropLayer(private val renderer: PlayerRenderer) : EntityRenderLayer<AbstractClientPlayer> {
-    private val correction = Matrix4f()
     private val pose = PoseStack()
 
     override fun render(
@@ -129,11 +129,13 @@ class EmotePropLayer(private val renderer: PlayerRenderer) : EntityRenderLayer<A
             .rotateZYX(root.rotationZ, root.rotationY, root.rotationX)
             .scale(rootScale.`vexmineplus$scaleX`(), rootScale.`vexmineplus$scaleY`(), rootScale.`vexmineplus$scaleZ`())
             .invert()
-        correction.translation(0f, sneak, 0f).mul(inverseRoot)
+        val correction = Matrix4f().translation(0f, sneak, 0f).mul(inverseRoot)
         val light = if (player.isOnFire) FULL_BRIGHT else player.getLightLevel(tickDelta)
-        VertexConsumer.draw(draw.texture, RemoteTextures.isTranslucent(draw.texture)) { buffer ->
-            EmoteProps.emit(draw, pose.last(), buffer, light, 0, correction)
+        val translucent = RemoteTextures.isTranslucent(draw.texture)
+        val render = Runnable {
+            VertexConsumer.draw(draw.texture, translucent) { buffer -> EmoteProps.emit(draw, pose.last(), buffer, light, 0, correction) }
         }
+        if (translucent) LegacySeeThrough.draw(player, render) else render.run()
     }
 
     override fun colorsWhenDamaged(): Boolean = true

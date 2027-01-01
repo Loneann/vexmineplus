@@ -64,7 +64,6 @@ internal fun MusicPage(lobby: LobbyShell, state: CustomizeState) {
                     VexminePlusLobbyConfig.lobbyMusic = LobbyMusic.MATCH_SCENE
                     VexminePlusLobbyConfig.lobbyMusicMuted = false
                     VexminePlusLobbyConfig.lobbyMusicVolume = DEFAULT_VOLUME
-                    VexminePlusLobbyConfig.muteLobbyMusicUnfocused = false
                     VexminePlusLobbyConfig.save()
                     resets++
                 })
@@ -78,7 +77,6 @@ private fun MusicOptions() {
     var music by remember { mutableStateOf(VexminePlusLobbyConfig.lobbyMusic) }
     var muted by remember { mutableStateOf(VexminePlusLobbyConfig.lobbyMusicMuted) }
     var volume by remember { mutableFloatStateOf(VexminePlusLobbyConfig.lobbyMusicVolume) }
-    var unfocused by remember { mutableStateOf(VexminePlusLobbyConfig.muteLobbyMusicUnfocused) }
     val off = muted || music == LobbyMusic.OFF
     PanelSection("Track", divider = false) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -115,17 +113,6 @@ private fun MusicOptions() {
                 valueText = { "${it.roundToInt()}%" },
             )
         }
-        PanelToggle(
-            "Mute when the game is unfocused",
-            unfocused,
-            {
-                unfocused = it
-                VexminePlusLobbyConfig.muteLobbyMusicUnfocused = it
-                VexminePlusLobbyConfig.save()
-            },
-            description = "Fades out while the game is in the background",
-            enabled = !off && music != LobbyMusic.MINECRAFT,
-        )
     }
 }
 

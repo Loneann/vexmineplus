@@ -1,6 +1,25 @@
 # PolyPlus changelog
 
-The history of Polyfrost's PolyPlus, the mod VexminePlus is a fork of, as Polyfrost wrote it. VexminePlus 1.0.0 is based on PolyPlus 2.6.8, and VexminePlus 1.1.0 brings in everything up to 2.8.0. VexminePlus's own changes are in [CHANGELOG.md](CHANGELOG.md).
+The history of Polyfrost's PolyPlus, the mod VexminePlus is a fork of, as Polyfrost wrote it. VexminePlus 1.0.0 is based on PolyPlus 2.6.8, VexminePlus 1.1.0 brings in everything up to 2.8.0, and VexminePlus 1.2.0 everything up to commit 8d359da2, after 2.8.1. VexminePlus's own changes are in [CHANGELOG.md](CHANGELOG.md).
+
+## Unreleased (up to 8d359da2, 2026-12-31)
+
+### Added
+
+- Buttons on the V1 main menu that open your replays from Keyframe, Flashback or Replay Mod
+- A Party setting to turn off the notification you get when your party leader switches servers or hosts a world
+
+## [2.8.1] - 2026-12-31
+
+### Changed
+
+- Less CPU use in the background while you aren't hosting, joining a friend's world or in party voice
+
+### Fixed
+
+- Player heads show your new skin right after you change it, including in the Tab player list
+- Players no longer disappear behind their own translucent cosmetics and emotes on 1.8.9 with Argentum
+- The game no longer gets stuck on "Switching mods. One moment." after Hotwire leaves a world or server
 
 ## [2.8.0] - 2026-12-25
 
