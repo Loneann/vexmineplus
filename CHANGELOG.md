@@ -5,9 +5,13 @@ All notable changes to VexminePlus are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-VexminePlus is a fork of Polyfrost's PolyPlus. 1.0.0 is based on PolyPlus 2.6.8, and 1.1.0 brings in everything up to PolyPlus 2.8.0. PolyPlus's own history, from before and during the fork, is in [CHANGELOG-PolyPlus.md](CHANGELOG-PolyPlus.md).
+VexminePlus is a fork of Polyfrost's PolyPlus. 1.0.0 is based on PolyPlus 2.6.8, 1.1.0 brings in everything up to PolyPlus 2.8.0, and 1.2.0 everything up to PolyPlus 2.8.1 and the changes after it. PolyPlus's own history, from before and during the fork, is in [CHANGELOG-PolyPlus.md](CHANGELOG-PolyPlus.md).
 
 ## [Unreleased]
+
+## [1.2.0] - 2027-01-01
+
+Brings in Polyfrost's PolyPlus 2.8.1 and the changes after it, up to commit 8d359da2.
 
 ### Added
 
